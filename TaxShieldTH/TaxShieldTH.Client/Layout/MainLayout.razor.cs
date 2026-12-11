@@ -103,7 +103,8 @@ public partial class MainLayout : LayoutComponentBase, IDisposable
     protected async Task OpenDataSettingsDialogAsync()
     {
         var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true };
-        await DialogService.ShowAsync<DataSyncImportDialog>("นำเข้าข้อมูล NAV & ตั้งค่าผู้เสียภาษี", options);
+        var dialogRef = await DialogService.ShowAsync<DataSyncImportDialog>("นำเข้าข้อมูล NAV (CSV)", options);
+        await dialogRef.Result;
     }
 
     public void Dispose()

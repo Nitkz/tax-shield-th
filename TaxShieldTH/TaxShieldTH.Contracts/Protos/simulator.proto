@@ -1,0 +1,73 @@
+syntax = "proto3";
+
+option csharp_namespace = "TaxShieldTH.Contracts.Grpc";
+
+package taxshield.v1;
+
+service SimulatorGrpc {
+  rpc GetProfileAndSimulate (GetProfileRequest) returns (ProfileAndSimulationResponse);
+  rpc RunSimulation (RunSimulationRequest) returns (SimulationResultDto);
+  rpc SaveProfile (SaveProfileRequest) returns (ProfileAndSimulationResponse);
+}
+
+message GetProfileRequest {
+  int32 tax_year = 1;
+}
+
+message TaxProfileDto {
+  int32 tax_year = 1;
+  double net_income_before_deduction = 2;
+  double target_budget = 3;
+  double base_bracket_cap = 4;
+  double base_bracket_rate = 5;
+  double overflow_bracket_rate = 6;
+  double esg_share_pct = 7;
+  string birth_date_iso = 8;
+  string first_rmf_purchase_date_iso = 9;
+}
+
+message RunSimulationRequest {
+  int32 tax_year = 1;
+  double budget = 2;
+  double esg_share_pct = 3;
+  double expected_esg_gross_return_pct = 4;
+  double expected_rmf_gross_return_pct = 5;
+  double avg_esg_fee_drag_pct = 6;
+  double avg_rmf_fee_drag_pct = 7;
+}
+
+message YearlyProjectionRowDto {
+  int32 year = 1;
+  double esg_value = 2;
+  double rmf_value = 3;
+  double total_portfolio_value = 4;
+  double effective_cost_baseline = 5;
+  double net_gain_with_tax_shield = 6;
+}
+
+message SimulationResultDto {
+  double budget = 1;
+  double esg_allocated = 2;
+  double rmf_allocated = 3;
+  double base_bracket_portion = 4;
+  double overflow_bracket_portion = 5;
+  double tax_saved_base = 6;
+  double tax_saved_overflow = 7;
+  double tax_saved_total = 8;
+  double effective_cost = 9;
+  double tax_cushion_pct = 10;
+  double future_value_5y = 11;
+  double effective_cagr_5y = 12;
+  double nominal_cagr_5y = 13;
+  repeated YearlyProjectionRowDto yearly_rows = 14;
+  repeated string warnings = 15;
+}
+
+message SaveProfileRequest {
+  TaxProfileDto profile = 1;
+}
+
+message ProfileAndSimulationResponse {
+  TaxProfileDto profile = 1;
+  SimulationResultDto simulation = 2;
+}

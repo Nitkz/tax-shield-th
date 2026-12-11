@@ -1,93 +1,53 @@
 <MudDialog>
     <DialogContent>
-        <MudTabs Rounded="true" ApplyEffectsToContainer="true" TabPanelsClass="pt-4">
-            <MudTabPanel Text="นำเข้า CSV ประวัติ NAV" Icon="@Icons.Material.Filled.UploadFile">
-                <div class="sync-dialog">
-                    <MudText Typo="Typo.body2" Class="mud-text-secondary">
-                        รองรับไฟล์ CSV รูปแบบ <code>FundCode,Date,Nav</code> หรือ <code>Date,Nav</code> (เช่น <code>2026-12-09,12.3456</code>)
-                    </MudText>
+        <div class="sync-dialog">
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                รองรับไฟล์ CSV รูปแบบ <code>FundCode,Date,Nav</code> หรือ <code>Date,Nav</code> (เช่น <code>2026-12-09,12.3456</code>)
+            </MudText>
 
-                    <MudTextField T="string"
-                                  Label="รหัสกองทุนเริ่มต้น (กรณีไฟล์มีเฉพาะ Date,Nav)"
-                                  @bind-Value="_defaultFundCode"
-                                  Placeholder="เช่น KKP GB THAIESG"
-                                  Variant="Variant.Outlined"
-                                  Margin="Margin.Dense" />
+            <MudTextField T="string"
+                          Label="รหัสกองทุนเริ่มต้น (กรณีไฟล์มีเฉพาะ Date,Nav)"
+                          @bind-Value="_defaultFundCode"
+                          Placeholder="เช่น KKP GB THAIESG"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense" />
 
-                    <div class="sync-dialog__file-row">
-                        <InputFile id="csvNavFileInput" OnChange="@OnCsvFileSelectedAsync" accept=".csv,.txt" class="sync-dialog__hidden-input" />
-                        <MudButton HtmlTag="label"
-                                   Variant="Variant.Outlined"
-                                   Color="Color.Primary"
-                                   StartIcon="@Icons.Material.Filled.AttachFile"
-                                   for="csvNavFileInput">
-                            เลือกไฟล์ .CSV จากเครื่อง
-                        </MudButton>
-                        @if (!string.IsNullOrWhiteSpace(_selectedFileName))
-                        {
-                            <MudText Typo="Typo.caption">@_selectedFileName</MudText>
-                        }
-                    </div>
+            <div class="sync-dialog__file-row">
+                <InputFile id="csvNavFileInput" OnChange="@OnCsvFileSelectedAsync" accept=".csv,.txt" class="sync-dialog__hidden-input" />
+                <MudButton HtmlTag="label"
+                           Variant="Variant.Outlined"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.AttachFile"
+                           for="csvNavFileInput">
+                    เลือกไฟล์ .CSV จากเครื่อง
+                </MudButton>
+                @if (!string.IsNullOrWhiteSpace(_selectedFileName))
+                {
+                    <MudText Typo="Typo.caption">@_selectedFileName</MudText>
+                }
+            </div>
 
-                    <MudTextField T="string"
-                                  Label="เนื้อหา CSV (แก้ไขหรือวางข้อความได้โดยตรง)"
-                                  @bind-Value="_csvContent"
-                                  Lines="6"
-                                  Variant="Variant.Outlined" />
+            <MudTextField T="string"
+                          Label="เนื้อหา CSV (แก้ไขหรือวางข้อความได้โดยตรง)"
+                          @bind-Value="_csvContent"
+                          Lines="6"
+                          Variant="Variant.Outlined" />
 
-                    <MudButton Variant="Variant.Filled"
-                               Color="Color.Primary"
-                               StartIcon="@Icons.Material.Filled.CloudUpload"
-                               Disabled="@(_isBusy || string.IsNullOrWhiteSpace(_csvContent))"
-                               OnClick="@ImportCsvAsync">
-                        นำเข้าข้อมูล NAV & คำนวณคะแนนใหม่
-                    </MudButton>
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.CloudUpload"
+                       Disabled="@(_isBusy || string.IsNullOrWhiteSpace(_csvContent))"
+                       OnClick="@ImportCsvAsync">
+                นำเข้าข้อมูล NAV &amp; คำนวณคะแนนใหม่
+            </MudButton>
 
-                    @if (_importResult is not null)
-                    {
-                        <MudAlert Severity="Severity.Success" Dense="true">
-                            อ่านทั้งหมด @_importResult.RowsRead แถว | บันทึกสำเร็จ @_importResult.RecordsUpserted แถว | ข้าม @_importResult.RowsSkipped แถว
-                        </MudAlert>
-                    }
-                </div>
-            </MudTabPanel>
-
-            <MudTabPanel Text="ข้อมูลผู้เสียภาษี (RMF อายุ 55 ปี)" Icon="@Icons.Material.Filled.Person">
-                <div class="sync-dialog">
-                    @if (_profile is not null)
-                    {
-                        <MudNumericField T="double"
-                                         Label="เงินได้สุทธิก่อนหักลดหย่อนกองทุน (บาท)"
-                                         @bind-Value="_profile.NetIncomeBeforeDeduction"
-                                         Format="N2"
-                                         Variant="Variant.Outlined"
-                                         Margin="Margin.Dense" />
-
-                        <MudTextField T="string"
-                                      Label="วันเดือนปีเกิด ค.ศ. (YYYY-MM-DD สำหรับคำนวณอายุ 55 ปีขายคืน RMF)"
-                                      @bind-Value="_profile.BirthDateIso"
-                                      Placeholder="เช่น 1988-06-15"
-                                      Variant="Variant.Outlined"
-                                      Margin="Margin.Dense" />
-
-                        <MudTextField T="string"
-                                      Label="วันที่ซื้อ RMF ครั้งแรก ค.ศ. (YYYY-MM-DD)"
-                                      @bind-Value="_profile.FirstRmfPurchaseDateIso"
-                                      Placeholder="เช่น 2024-12-18"
-                                      Variant="Variant.Outlined"
-                                      Margin="Margin.Dense" />
-
-                        <MudButton Variant="Variant.Filled"
-                                   Color="Color.Primary"
-                                   StartIcon="@Icons.Material.Filled.Save"
-                                   Disabled="@_isBusy"
-                                   OnClick="@SaveProfileSettingsAsync">
-                            บันทึกข้อมูลผู้เสียภาษี
-                        </MudButton>
-                    }
-                </div>
-            </MudTabPanel>
-        </MudTabs>
+            @if (_importResult is not null)
+            {
+                <MudAlert Severity="Severity.Success" Dense="true">
+                    อ่านทั้งหมด @_importResult.RowsRead แถว | บันทึกสำเร็จ @_importResult.RecordsUpserted แถว | ข้าม @_importResult.RowsSkipped แถว
+                </MudAlert>
+            }
+        </div>
     </DialogContent>
     <DialogActions>
         <MudButton Variant="Variant.Text" OnClick="@Close">ปิด</MudButton>

@@ -9,5 +9,17 @@
                 @item.Title
             </MudNavLink>
         }
+
+        <MudDivider Class="my-2" />
+
+        <MudText Typo="Typo.overline" Class="nav-group-label mud-text-secondary">
+            ระบบ &amp; การตั้งค่า
+        </MudText>
+        @foreach (var item in SystemItems)
+        {
+            <MudNavLink Href="@item.Href" Match="@item.Match" Icon="@item.Icon">
+                @item.Title
+            </MudNavLink>
+        }
     </MudNavMenu>
 </div>

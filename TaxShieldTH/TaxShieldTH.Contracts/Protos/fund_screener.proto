@@ -1,0 +1,105 @@
+syntax = "proto3";
+
+option csharp_namespace = "TaxShieldTH.Contracts.Grpc";
+
+package taxshield.v1;
+
+service FundScreenerGrpc {
+  rpc GetScreenerSnapshot (GetScreenerRequest) returns (ScreenerSnapshotResponse);
+  rpc GetFundDetail (GetFundDetailRequest) returns (FundDetailResponse);
+  rpc UpdateFundOverrides (UpdateFundOverridesRequest) returns (FundRankedItemDto);
+  rpc UpsertFund (UpsertFundRequest) returns (FundRankedItemDto);
+  rpc DeleteFund (DeleteFundRequest) returns (DeleteFundResponse);
+}
+
+message GetScreenerRequest {}
+
+message FxMacroSignalDto {
+  double usd_thb_close = 1;
+  double usd_thb_sma200 = 2;
+  double deviation_from_sma200_pct = 3;
+  string recommended_policy = 4;
+  string summary_th = 5;
+}
+
+message FundRankedItemDto {
+  string fund_code = 1;
+  string fund_name_th = 2;
+  string amc_name = 3;
+  string category = 4;
+  bool is_thai_esg = 5;
+  string benchmark_symbol = 6;
+  double ter_pct = 7;
+  double master_fund_ter_pct = 8;
+  double total_fee_drag_pct = 9;
+  string fx_policy = 10;
+  int32 risk_level = 11;
+  string cutoff_time_iso = 12;
+  int32 settlement_days = 13;
+  string last_tax_order_date_override_iso = 14;
+  int32 data_days_count = 15;
+  bool is_partial_history = 16;
+  double annualized_return_3y = 17;
+  double volatility_3y = 18;
+  double max_drawdown_3y = 19;
+  double sharpe_ratio_3y = 20;
+  double tax_cushion_pct = 21;
+  double effective_cagr_5y = 22;
+  double fee_score = 23;
+  double safety_or_efficiency_score = 24;
+  double risk_or_fx_bonus_score = 25;
+  double final_score = 26;
+  string fx_recommendation = 27;
+  string rationale_summary = 28;
+  double raw_score = 29;
+  double history_penalty_multiplier = 30;
+  string history_status_badge = 31;
+  bool has_low_liquidity_warning = 32;
+  string cutoff_time_override_iso = 33;
+}
+
+message ScreenerSnapshotResponse {
+  FxMacroSignalDto fx_signal = 1;
+  repeated FundRankedItemDto funds = 2;
+}
+
+message GetFundDetailRequest {
+  string fund_code = 1;
+}
+
+message NavPointDto {
+  string date_iso = 1;
+  double nav = 2;
+}
+
+message FundDetailResponse {
+  FundRankedItemDto fund = 1;
+  repeated NavPointDto sampled_nav_history = 2;
+}
+
+message UpdateFundOverridesRequest {
+  string fund_code = 1;
+  double master_fund_ter_pct = 2;
+  string last_tax_order_date_override_iso = 3;
+  string cutoff_time_override_iso = 4;
+}
+
+message UpsertFundRequest {
+  string fund_code = 1;
+  string sec_proj_id = 2;
+  string fund_name_th = 3;
+  string amc_name = 4;
+  string category = 5;
+  double ter_pct = 6;
+  double master_fund_ter_pct = 7;
+  string fx_policy = 8;
+  int32 risk_level = 9;
+}
+
+message DeleteFundRequest {
+  string fund_code = 1;
+}
+
+message DeleteFundResponse {
+  bool deleted = 1;
+}

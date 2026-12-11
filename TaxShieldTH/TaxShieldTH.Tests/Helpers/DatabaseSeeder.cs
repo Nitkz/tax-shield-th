@@ -10,7 +10,7 @@ public sealed class DatabaseSeeder(
     ITaxProfileRepository taxProfileRepository,
     IFundMasterRepository fundMasterRepository,
     INavRecordRepository navRecordRepository,
-    IMarketIndicatorRepository marketIndicatorRepository) : IDatabaseSeeder
+    IMarketIndicatorRepository marketIndicatorRepository)
 {
     private static readonly DateOnly DefaultEndDate = new(2026, 12, 9);
 

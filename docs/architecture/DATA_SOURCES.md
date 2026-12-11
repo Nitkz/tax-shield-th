@@ -67,7 +67,7 @@
 เมื่อต้องการเชื่อมต่อข้อมูลตรงจากหน่วยงานรัฐ สามารถสมัครฟรีและนำ Key มาใส่ใน `appsettings.Development.json` หรือ `.NET User Secrets`:
 
 ### 3.1 สำนักงาน ก.ล.ต. (SEC Open API)
-1. สมัครสมาชิกและเข้าสู่ระบบที่ https://api-portal.sec.or.th
+1. สมัครสมาชิกและเข้าสู่ระบบที่ https://secopendata.sec.or.th/sec-open-apis (พอร์ทัล SEC Open Data เวอร์ชันใหม่ แทน `api-portal.sec.or.th` เดิม)
 2. ไปที่เมนู **Products** แล้วกด Subscribe **2 รายการแยกกัน**:
    - **Fund Factsheet API** → นำ Primary Key มาใส่ใน `DataSources:SecApi:FactsheetSubscriptionKey`
    - **Fund Daily Info API** → นำ Primary Key มาใส่ใน `DataSources:SecApi:DailyInfoSubscriptionKey`
@@ -90,6 +90,7 @@
     "UseSeedFallbackWhenNoKey": true,
     "CacheRefreshHours": 12,
     "SecApi": {
+      "PortalUrl": "https://secopendata.sec.or.th/sec-open-apis",
       "BaseUrl": "https://api.sec.or.th",
       "FactsheetSubscriptionKey": "",
       "DailyInfoSubscriptionKey": "",

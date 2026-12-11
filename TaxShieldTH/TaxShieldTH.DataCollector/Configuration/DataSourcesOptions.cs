@@ -4,7 +4,6 @@ public sealed class DataSourcesOptions
 {
     public const string SectionName = "DataSources";
 
-    public bool UseSeedFallbackWhenNoKey { get; set; } = true;
     public int CacheRefreshHours { get; set; } = 12;
     public SecApiOptions SecApi { get; set; } = new();
     public BotApiOptions BotApi { get; set; } = new();
@@ -13,6 +12,7 @@ public sealed class DataSourcesOptions
 
 public sealed class SecApiOptions
 {
+    public string PortalUrl { get; set; } = "https://secopendata.sec.or.th/sec-open-apis";
     public string BaseUrl { get; set; } = "https://api.sec.or.th";
     public string FactsheetSubscriptionKey { get; set; } = string.Empty;
     public string DailyInfoSubscriptionKey { get; set; } = string.Empty;

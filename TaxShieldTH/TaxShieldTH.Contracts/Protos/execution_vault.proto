@@ -1,0 +1,111 @@
+syntax = "proto3";
+
+option csharp_namespace = "TaxShieldTH.Contracts.Grpc";
+
+package taxshield.v1;
+
+service ExecutionVaultGrpc {
+  rpc GetDecemberPlan (GetDecemberPlanRequest) returns (DecemberPlanResponse);
+  rpc RecordPurchase (RecordPurchaseGrpcRequest) returns (TaxLotDto);
+  rpc GetTaxVault (GetTaxVaultRequest) returns (TaxVaultResponse);
+  rpc UpdateTaxLotNav (UpdateTaxLotNavRequest) returns (TaxLotDto);
+  rpc DeleteTaxLot (DeleteTaxLotRequest) returns (DeleteTaxLotResponse);
+}
+
+message GetDecemberPlanRequest {
+  int32 tranche_count = 1;
+}
+
+message MarketRadarItemDto {
+  string symbol = 1;
+  string date_iso = 2;
+  double close = 3;
+  double sma20 = 4;
+  double sma200 = 5;
+  double rsi14 = 6;
+  bool has_data = 7;
+}
+
+message TrancheItemDto {
+  int32 tranche_no = 1;
+  string target_date_iso = 2;
+  string fund_code = 3;
+  string category = 4;
+  double planned_amount_thb = 5;
+  int32 dip_signal_code = 6;
+  string signal_reason_th = 7;
+  string last_tax_eligible_order_date_iso = 8;
+  string cutoff_time_iso = 9;
+  int32 cutoff_alert_code = 10;
+  int32 remaining_business_days = 11;
+}
+
+message DecemberPlanResponse {
+  int32 tax_year = 1;
+  string as_of_date_iso = 2;
+  double total_target_budget_thb = 3;
+  double total_executed_amount_thb = 4;
+  double total_remaining_budget_thb = 5;
+  int32 tranche_count = 6;
+  repeated MarketRadarItemDto market_radar = 7;
+  repeated TrancheItemDto tranches = 8;
+  repeated string warnings = 9;
+  string plan_markdown = 10;
+  string plan_csv = 11;
+}
+
+message RecordPurchaseGrpcRequest {
+  int32 tax_year = 1;
+  string fund_code = 2;
+  string purchase_date_iso = 3;
+  double amount_thb = 4;
+  bool has_nav_at_purchase = 5;
+  double nav_at_purchase = 6;
+  int32 tranche_no = 7;
+}
+
+message TaxLotDto {
+  string id = 1;
+  int32 tax_year = 2;
+  string fund_code = 3;
+  string category = 4;
+  bool is_thai_esg = 5;
+  int32 tranche_no = 6;
+  string purchase_date_iso = 7;
+  double amount_thb = 8;
+  bool has_nav = 9;
+  double nav_at_purchase = 10;
+  double units = 11;
+  string eligible_sell_date_iso = 12;
+  string maturity_rule_note = 13;
+  int32 days_until_eligible = 14;
+}
+
+message GetTaxVaultRequest {
+  int32 tax_year = 1;
+}
+
+message TaxVaultResponse {
+  int32 tax_year = 1;
+  double total_invested_thb = 2;
+  double estimated_tax_saved_locked_thb = 3;
+  int32 executed_lot_count = 4;
+  string earliest_unlock_date_iso = 5;
+  repeated TaxLotDto lots = 6;
+  string lots_csv = 7;
+  repeated string available_fund_codes = 8;
+  bool missing_birth_date_warning = 9;
+}
+
+message UpdateTaxLotNavRequest {
+  string lot_id = 1;
+  double nav_at_purchase = 2;
+}
+
+message DeleteTaxLotRequest {
+  string lot_id = 1;
+}
+
+message DeleteTaxLotResponse {
+  bool deleted = 1;
+}

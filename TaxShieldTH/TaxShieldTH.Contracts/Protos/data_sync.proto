@@ -1,0 +1,83 @@
+syntax = "proto3";
+
+option csharp_namespace = "TaxShieldTH.Contracts.Grpc";
+
+package taxshield.v1;
+
+service DataSyncGrpc {
+  rpc SyncAllData (SyncAllDataRequest) returns (SyncAllDataResponse);
+  rpc ImportNavCsv (ImportNavCsvRequest) returns (ImportNavCsvResponse);
+  rpc GetApiKeyStatus (GetApiKeyStatusRequest) returns (ApiKeyStatusResponse);
+  rpc SaveApiKeys (SaveApiKeysRequest) returns (ApiKeyStatusResponse);
+  rpc TestApiKeys (TestApiKeysRequest) returns (TestApiKeysResponse);
+}
+
+message SyncAllDataRequest {
+  bool force_refresh = 1;
+}
+
+message SyncItemDto {
+  string source_name = 1;
+  bool succeeded = 2;
+  bool used_cache = 3;
+  int32 records_upserted = 4;
+  string message = 5;
+}
+
+message SyncAllDataResponse {
+  string synced_at_iso = 1;
+  string active_mode = 2;
+  int32 total_records_upserted = 3;
+  repeated SyncItemDto items = 4;
+  repeated string warnings = 5;
+}
+
+message ImportNavCsvRequest {
+  string csv_content = 1;
+  string default_fund_code = 2;
+}
+
+message ImportNavCsvResponse {
+  int32 rows_read = 1;
+  int32 records_upserted = 2;
+  int32 rows_skipped = 3;
+  repeated string warnings = 4;
+}
+
+message GetApiKeyStatusRequest {}
+
+message SaveApiKeysRequest {
+  string sec_factsheet_key = 1;
+  string sec_daily_info_key = 2;
+  string bot_api_key = 3;
+  bool clear_all = 4;
+}
+
+message ApiKeyStatusResponse {
+  bool has_sec_factsheet_key = 1;
+  string sec_factsheet_key_masked = 2;
+  bool has_sec_daily_info_key = 3;
+  string sec_daily_info_key_masked = 4;
+  bool has_bot_api_key = 5;
+  string bot_api_key_masked = 6;
+  string sec_portal_url = 7;
+  string active_mode = 8;
+}
+
+message TestApiKeysRequest {
+  string sec_factsheet_key = 1;
+  string sec_daily_info_key = 2;
+  string bot_api_key = 3;
+}
+
+message ApiKeyTestResultDto {
+  string key_name = 1;
+  bool configured = 2;
+  bool succeeded = 3;
+  int32 http_status_code = 4;
+  string message = 5;
+}
+
+message TestApiKeysResponse {
+  repeated ApiKeyTestResultDto results = 1;
+}

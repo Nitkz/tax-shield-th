@@ -30,8 +30,12 @@
                        Size="Size.Small"
                        StartIcon="@Icons.Material.Filled.UploadFile"
                        OnClick="@OpenDataSettingsDialogAsync">
-                นำเข้า CSV / โปรไฟล์
+                นำเข้า CSV NAV
             </MudButton>
+
+            <MudTooltip Text="การตั้งค่า (โปรไฟล์ & API Key)">
+                <MudIconButton Icon="@Icons.Material.Filled.Settings" Color="Color.Inherit" Href="/settings" />
+            </MudTooltip>
 
             <MudTooltip Text="สลับโหมดสีสว่าง / มืด">
                 <MudIconButton Icon="@DarkModeIcon" Color="Color.Inherit" OnClick="@ToggleDarkMode" />

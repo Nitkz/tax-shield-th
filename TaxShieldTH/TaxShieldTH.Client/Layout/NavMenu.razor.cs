@@ -15,4 +15,9 @@ public partial class NavMenu : ComponentBase
         new("December Execution Plan", "/execution", Icons.Material.Filled.CalendarMonth),
         new("Tax-Lot Vault", "/vault", Icons.Material.Filled.AccountBalanceWallet)
     ];
+
+    protected IReadOnlyList<NavItem> SystemItems { get; } =
+    [
+        new("การตั้งค่า (Settings)", "/settings", Icons.Material.Filled.Settings)
+    ];
 }

@@ -1,0 +1,180 @@
+@page "/settings"
+
+<PageTitle>การตั้งค่า (Settings) | TaxShieldTH</PageTitle>
+
+<div class="d-flex flex-column gap-4">
+    <PageSectionHeader Title="การตั้งค่าระบบ & ข้อมูลผู้เสียภาษี"
+                       Subtitle="จัดการข้อมูลส่วนตัวสำหรับคำนวณสิทธิ์ลดหย่อนภาษี และการเชื่อมต่อ API จริง (SEC / BOT)"
+                       Icon="@Icons.Material.Filled.Settings" />
+
+    <AsyncStateContainer IsLoading="@_isLoading"
+                         ErrorMessage="@_errorMessage"
+                         IsEmpty="false"
+                         OnRetry="@LoadSettingsAsync">
+        <MudGrid Spacing="3">
+            @* Card 1: Taxpayer Profile *@
+            <MudItem xs="12" md="6">
+                <MudPaper Elevation="1" Class="pa-4 h-100">
+                    <div class="d-flex align-center gap-2 mb-3">
+                        <MudIcon Icon="@Icons.Material.Filled.Person" Color="Color.Primary" />
+                        <MudText Typo="Typo.h6">ข้อมูลผู้เสียภาษี (RMF อายุ 55 ปี)</MudText>
+                    </div>
+
+                    @if (_profile is not null)
+                    {
+                        <div class="d-flex flex-column gap-3">
+                            <MudNumericField T="double"
+                                             Label="เงินได้สุทธิก่อนหักลดหย่อนกองทุน (บาท)"
+                                             @bind-Value="_profile.NetIncomeBeforeDeduction"
+                                             Format="N2"
+                                             Variant="Variant.Outlined"
+                                             Margin="Margin.Dense" />
+
+                            <MudTextField T="string"
+                                          Label="วันเดือนปีเกิด ค.ศ. (YYYY-MM-DD)"
+                                          @bind-Value="_profile.BirthDateIso"
+                                          Placeholder="เช่น 1988-06-15"
+                                          HelperText="ใช้คำนวณเงื่อนไขอายุครบ 55 ปีบริบูรณ์สำหรับขายคืน RMF"
+                                          Variant="Variant.Outlined"
+                                          Margin="Margin.Dense" />
+
+                            <MudTextField T="string"
+                                          Label="วันที่ซื้อ RMF ครั้งแรก ค.ศ. (YYYY-MM-DD)"
+                                          @bind-Value="_profile.FirstRmfPurchaseDateIso"
+                                          Placeholder="เช่น 2024-12-18"
+                                          HelperText="ใช้คำนวณเงื่อนไขถือครอง RMF ต่อเนื่องอย่างน้อย 5 ปี"
+                                          Variant="Variant.Outlined"
+                                          Margin="Margin.Dense" />
+
+                            <div>
+                                <MudButton Variant="Variant.Filled"
+                                           Color="Color.Primary"
+                                           StartIcon="@Icons.Material.Filled.Save"
+                                           Disabled="@_isBusy"
+                                           OnClick="@SaveProfileAsync">
+                                    บันทึกข้อมูลผู้เสียภาษี
+                                </MudButton>
+                            </div>
+                        </div>
+                    }
+                </MudPaper>
+            </MudItem>
+
+            @* Card 2: API Keys (SEC / BOT) *@
+            <MudItem xs="12" md="6">
+                <MudPaper Elevation="1" Class="pa-4 h-100">
+                    <div class="d-flex align-center justify-space-between flex-wrap gap-2 mb-3">
+                        <div class="d-flex align-center gap-2">
+                            <MudIcon Icon="@Icons.Material.Filled.Key" Color="Color.Primary" />
+                            <MudText Typo="Typo.h6">การเชื่อมต่อ API (SEC / BOT)</MudText>
+                        </div>
+                        @if (_apiStatus is not null)
+                        {
+                            <StatusSignalChip Label="@_apiStatus.ActiveMode" Color="Color.Secondary" />
+                        }
+                    </div>
+
+                    <div class="d-flex flex-column gap-3">
+                        <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true">
+                            <MudText Typo="Typo.body2">
+                                บันทึก Key ลงไฟล์ <code>appsettings.Local.json</code> (อยู่นอก Git) และมีผลทันทีโดยไม่ต้อง Restart
+                            </MudText>
+                            <MudLink Href="@(_apiStatus?.SecPortalUrl ?? "https://secopendata.sec.or.th/sec-open-apis")" Target="_blank" Typo="Typo.caption" Underline="Underline.Always">
+                                สมัครขอ SEC API Key ฟรีที่ secopendata.sec.or.th ↗
+                            </MudLink>
+                        </MudAlert>
+
+                        <MudTextField T="string"
+                                      Label="SEC Fund Factsheet Key"
+                                      @bind-Value="_secFactsheetKey"
+                                      InputType="InputType.Password"
+                                      Placeholder="@(_apiStatus?.HasSecFactsheetKey == true ? $"ตั้งค่าแล้ว ({_apiStatus.SecFactsheetKeyMasked}) — วางใหม่เพื่อเปลี่ยน" : "วาง Factsheet Subscription Key")"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense" />
+
+                        <MudTextField T="string"
+                                      Label="SEC Fund Daily Info Key"
+                                      @bind-Value="_secDailyInfoKey"
+                                      InputType="InputType.Password"
+                                      Placeholder="@(_apiStatus?.HasSecDailyInfoKey == true ? $"ตั้งค่าแล้ว ({_apiStatus.SecDailyInfoKeyMasked}) — วางใหม่เพื่อเปลี่ยน" : "วาง DailyInfo Subscription Key")"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense" />
+
+                        <MudTextField T="string"
+                                      Label="BOT API Key (ไม่บังคับ)"
+                                      @bind-Value="_botApiKey"
+                                      InputType="InputType.Password"
+                                      Placeholder="@(_apiStatus?.HasBotApiKey == true ? $"ตั้งค่าแล้ว ({_apiStatus.BotApiKeyMasked}) — วางใหม่เพื่อเปลี่ยน" : "วาง Bank of Thailand API Key (ถ้ามี)")"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense" />
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.Save"
+                                       Disabled="@(_isBusy || (string.IsNullOrWhiteSpace(_secFactsheetKey) && string.IsNullOrWhiteSpace(_secDailyInfoKey) && string.IsNullOrWhiteSpace(_botApiKey)))"
+                                       OnClick="@SaveApiKeysAsync">
+                                บันทึก API Key
+                            </MudButton>
+
+                            <MudButton Variant="Variant.Outlined"
+                                       Color="Color.Secondary"
+                                       StartIcon="@Icons.Material.Filled.VerifiedUser"
+                                       Disabled="@_isBusy"
+                                       OnClick="@TestApiKeysAsync">
+                                ทดสอบ Key (Check)
+                            </MudButton>
+
+                            @if (_apiStatus is { HasSecFactsheetKey: true } or { HasSecDailyInfoKey: true } or { HasBotApiKey: true })
+                            {
+                                <MudButton Variant="Variant.Outlined"
+                                           Color="Color.Error"
+                                           Disabled="@_isBusy"
+                                           OnClick="@ClearApiKeysAsync">
+                                    ล้าง Key ทั้งหมด
+                                </MudButton>
+                            }
+                        </div>
+
+                        @if (_testResults.Count > 0)
+                        {
+                            <div class="d-flex flex-column gap-2 mt-1">
+                                @foreach (var res in _testResults)
+                                {
+                                    var severity = !res.Configured ? Severity.Normal : (res.Succeeded ? Severity.Success : Severity.Error);
+                                    <MudAlert Severity="@severity" Dense="true" Variant="Variant.Outlined">
+                                        <strong>@res.KeyName:</strong> @res.Message
+                                    </MudAlert>
+                                }
+                            </div>
+                        }
+                    </div>
+                </MudPaper>
+            </MudItem>
+
+            @* Card 3: System Info & Data Import Shortcut *@
+            <MudItem xs="12">
+                <MudPaper Elevation="1" Class="pa-4">
+                    <div class="d-flex align-center justify-space-between flex-wrap gap-3">
+                        <div class="d-flex align-center gap-3">
+                            <MudIcon Icon="@Icons.Material.Filled.Storage" Color="Color.Primary" />
+                            <div>
+                                <MudText Typo="Typo.subtitle1"><strong>ฐานข้อมูล Local (LiteDB)</strong></MudText>
+                                <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                                    จำนวนกองทุนใน Watchlist: <strong>@_fundCount กอง</strong> | ไฟล์ข้อมูล: <code>App_Data/taxshield.litedb</code>
+                                </MudText>
+                            </div>
+                        </div>
+
+                        <MudButton Variant="Variant.Outlined"
+                                   Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.UploadFile"
+                                   OnClick="@OpenCsvImportDialogAsync">
+                            นำเข้า CSV ประวัติ NAV
+                        </MudButton>
+                    </div>
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+    </AsyncStateContainer>
+</div>

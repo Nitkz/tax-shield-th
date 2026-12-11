@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
@@ -16,6 +17,8 @@ namespace TaxShieldTH.DataCollector.Sec;
 public sealed class SecFundApiClient : ISecFundApiClient, IDisposable
 {
     public const string SubscriptionHeaderName = "Ocp-Apim-Subscription-Key";
+    private const int MinRequestIntervalMs = 16;
+    private const int MaxRateLimitRetries = 3;
 
     private readonly HttpClient _httpClient;
     private readonly IFundMasterRepository _fundRepository;
@@ -24,6 +27,8 @@ public sealed class SecFundApiClient : ISecFundApiClient, IDisposable
     private readonly ILogger<SecFundApiClient> _logger;
     private readonly DataValidationService _validator;
     private readonly TokenBucketRateLimiter _rateLimiter;
+    private readonly SemaphoreSlim _pacingLock = new(1, 1);
+    private long _lastRequestTimestamp;
 
     public SecFundApiClient(
         HttpClient httpClient,
@@ -40,7 +45,8 @@ public sealed class SecFundApiClient : ISecFundApiClient, IDisposable
         _logger = logger;
         _validator = validator ?? new DataValidationService();
 
-        var rps = Math.Clamp(options.Value.SecApi.MaxRequestsPerSecond, 1, 20);
+        // SEC Open API allows up to 5,000 requests / 300 seconds (~16.67 req/s)
+        var rps = Math.Clamp(options.Value.SecApi.MaxRequestsPerSecond, 1, 16);
         _rateLimiter = new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions
         {
             TokenLimit = rps,
@@ -70,9 +76,9 @@ public sealed class SecFundApiClient : ISecFundApiClient, IDisposable
         var key = secOpts.FactsheetSubscriptionKey;
         var projId = Uri.EscapeDataString(fund.SecProjId.Trim());
 
-        var riskLevel = await FetchRiskLevelAsync($"{baseUrl}/FundFactsheet/fund/{projId}/suitability", key, ct).ConfigureAwait(false);
-        var terPct = await FetchActualTerPctAsync($"{baseUrl}/FundFactsheet/fund/{projId}/fee", key, ct).ConfigureAwait(false);
-        var fxPolicy = await FetchFxPolicyAsync($"{baseUrl}/FundFactsheet/fund/{projId}/policy", key, fund.FxPolicy, ct).ConfigureAwait(false);
+        var riskLevel = await FetchRiskLevelAsync(baseUrl, projId, key, ct).ConfigureAwait(false);
+        var terPct = await FetchActualTerPctAsync(baseUrl, projId, key, ct).ConfigureAwait(false);
+        var fxPolicy = await FetchFxPolicyAsync(baseUrl, projId, key, fund.FxPolicy, ct).ConfigureAwait(false);
 
         // Preserve local MasterFundTerPct, BenchmarkSymbol, HolidayCountries, and LastTaxOrderDateOverride
         var updated = fund with
@@ -141,30 +147,63 @@ public sealed class SecFundApiClient : ISecFundApiClient, IDisposable
         var projId = Uri.EscapeDataString(fund.SecProjId.Trim());
         var fetchedRecords = new List<NavRecord>();
 
-        for (var date = startDate; date <= targetEnd; date = date.AddDays(1))
+        var (v2Supported, v2Records, authErrorResult) = await TryFetchDailyNavV2Async(
+            baseUrl,
+            projId,
+            fund.FundCode,
+            startDate,
+            targetEnd,
+            key,
+            secOpts.PortalUrl,
+            ct).ConfigureAwait(false);
+
+        if (authErrorResult is not null)
         {
-            if (date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday) continue;
+            return authErrorResult;
+        }
 
-            var dateIso = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            var url = $"{baseUrl}/FundDailyInfo/{projId}/dailynav/{dateIso}";
-
-            using var resp = await SendThrottledGetAsync(url, key, ct).ConfigureAwait(false);
-            if (resp is null || resp.StatusCode == HttpStatusCode.NoContent)
+        if (v2Supported)
+        {
+            fetchedRecords.AddRange(v2Records);
+        }
+        else
+        {
+            for (var date = startDate; date <= targetEnd; date = date.AddDays(1))
             {
-                continue;
-            }
+                if (date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday) continue;
 
-            if (!resp.IsSuccessStatusCode)
-            {
-                _logger.LogWarning("SEC DailyNAV HTTP {Status} for {Fund} on {Date}", (int)resp.StatusCode, fund.FundCode, dateIso);
-                continue;
-            }
+                var dateIso = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                var url = $"{baseUrl}/FundDailyInfo/{projId}/dailynav/{dateIso}";
 
-            var json = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-            var navVal = TryParseSecDailyNav(json);
-            if (navVal.HasValue && navVal.Value > 0m)
-            {
-                fetchedRecords.Add(NavRecord.Create(fund.FundCode, date, navVal.Value));
+                using var resp = await SendThrottledGetAsync(url, key, ct).ConfigureAwait(false);
+                if (resp is null || resp.StatusCode == HttpStatusCode.NoContent)
+                {
+                    continue;
+                }
+
+                if (resp.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+                {
+                    _logger.LogWarning("SEC DailyNAV authentication failed ({Status}) for {Fund}. Verify DailyInfoSubscriptionKey from {PortalUrl}", (int)resp.StatusCode, fund.FundCode, secOpts.PortalUrl);
+                    return new DataSyncItemResult(
+                        $"SEC_NAV:{fund.FundCode}",
+                        Succeeded: false,
+                        UsedCache: true,
+                        RecordsUpserted: 0,
+                        Message: $"SEC DailyInfo Key ไม่ถูกต้องหรือหมดอายุ (HTTP {(int)resp.StatusCode}) — ตรวจสอบ Key ได้ที่ {secOpts.PortalUrl}");
+                }
+
+                if (!resp.IsSuccessStatusCode)
+                {
+                    _logger.LogWarning("SEC DailyNAV HTTP {Status} for {Fund} on {Date}", (int)resp.StatusCode, fund.FundCode, dateIso);
+                    continue;
+                }
+
+                var json = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+                var navVal = TryParseSecDailyNav(json);
+                if (navVal.HasValue && navVal.Value > 0m)
+                {
+                    fetchedRecords.Add(NavRecord.Create(fund.FundCode, date, navVal.Value));
+                }
             }
         }
 
@@ -190,108 +229,319 @@ public sealed class SecFundApiClient : ISecFundApiClient, IDisposable
                 : "ไม่มีวันทำการใหม่เพิ่มเติมจาก ก.ล.ต.");
     }
 
-    private async Task<int?> FetchRiskLevelAsync(string url, string key, CancellationToken ct)
+    private async Task<(bool Supported, List<NavRecord> Records, DataSyncItemResult? AuthError)> TryFetchDailyNavV2Async(
+        string baseUrl,
+        string escapedProjId,
+        string fundCode,
+        DateOnly startDate,
+        DateOnly endDate,
+        string key,
+        string portalUrl,
+        CancellationToken ct)
     {
-        using var resp = await SendThrottledGetAsync(url, key, ct).ConfigureAwait(false);
-        if (resp is null || !resp.IsSuccessStatusCode || resp.StatusCode == HttpStatusCode.NoContent) return null;
+        var records = new List<NavRecord>();
+        var startIso = startDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var endIso = endDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        string? cursor = null;
 
-        var json = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-        using var doc = JsonDocument.Parse(json);
-        var elem = UnwrapFirstElement(doc.RootElement);
-        if (elem.ValueKind != JsonValueKind.Object) return null;
-
-        if (elem.TryGetProperty("risk_spectrum", out var rs))
+        for (int page = 0; page < 50; page++)
         {
-            if (rs.ValueKind == JsonValueKind.Number && rs.TryGetInt32(out var n) && n is >= 1 and <= 8)
-                return n;
-
-            if (rs.ValueKind == JsonValueKind.String)
+            var url = $"{baseUrl}/v2/fund/daily-info/nav?proj_id={escapedProjId}&start_nav_date={startIso}&end_nav_date={endIso}&page_size=100";
+            if (!string.IsNullOrWhiteSpace(cursor))
             {
-                var digits = new string((rs.GetString() ?? string.Empty).Where(char.IsDigit).ToArray());
-                if (int.TryParse(digits, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) && parsed is >= 1 and <= 8)
-                    return parsed;
+                url += $"&next_cursor={Uri.EscapeDataString(cursor)}";
+            }
+
+            using var resp = await SendThrottledGetAsync(url, key, ct).ConfigureAwait(false);
+            if (resp is null)
+            {
+                return (page > 0, records, null);
+            }
+
+            if (resp.StatusCode == HttpStatusCode.NotFound && page == 0)
+            {
+                return (false, records, null);
+            }
+
+            if (resp.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            {
+                _logger.LogWarning("SEC DailyNAV v2 authentication failed ({Status}) for {Fund}. Verify DailyInfoSubscriptionKey from {PortalUrl}", (int)resp.StatusCode, fundCode, portalUrl);
+                return (true, records, new DataSyncItemResult(
+                    $"SEC_NAV:{fundCode}",
+                    Succeeded: false,
+                    UsedCache: true,
+                    RecordsUpserted: 0,
+                    Message: $"SEC DailyInfo Key ไม่ถูกต้องหรือหมดอายุ (HTTP {(int)resp.StatusCode}) — ตรวจสอบ Key ได้ที่ {portalUrl}"));
+            }
+
+            if (resp.StatusCode == HttpStatusCode.NoContent)
+            {
+                break;
+            }
+
+            if (!resp.IsSuccessStatusCode)
+            {
+                _logger.LogWarning("SEC DailyNAV v2 HTTP {Status} for {Fund}", (int)resp.StatusCode, fundCode);
+                break;
+            }
+
+            var json = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+            using var doc = JsonDocument.Parse(json);
+            if (TryGetItemsArray(doc.RootElement, out var items))
+            {
+                foreach (var item in items.EnumerateArray())
+                {
+                    if (!item.TryGetProperty("nav_date", out var dProp) ||
+                        !DateOnly.TryParseExact(dProp.GetString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var navDate))
+                    {
+                        continue;
+                    }
+
+                    var navVal = TryReadDecimal(item, "last_val") ?? TryReadDecimal(item, "nav");
+                    if (navVal.HasValue && navVal.Value > 0m)
+                    {
+                        records.Add(NavRecord.Create(fundCode, navDate, navVal.Value));
+                    }
+                }
+            }
+
+            cursor = doc.RootElement.ValueKind == JsonValueKind.Object &&
+                     doc.RootElement.TryGetProperty("next_cursor", out var nc) &&
+                     nc.ValueKind == JsonValueKind.String
+                ? nc.GetString()
+                : null;
+
+            if (string.IsNullOrWhiteSpace(cursor))
+            {
+                break;
             }
         }
-        return null;
+
+        return (true, records, null);
     }
 
-    private async Task<decimal?> FetchActualTerPctAsync(string url, string key, CancellationToken ct)
+    private async Task<int?> FetchRiskLevelAsync(string baseUrl, string escapedProjId, string key, CancellationToken ct)
     {
-        using var resp = await SendThrottledGetAsync(url, key, ct).ConfigureAwait(false);
-        if (resp is null || !resp.IsSuccessStatusCode || resp.StatusCode == HttpStatusCode.NoContent) return null;
-
-        var json = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-        using var doc = JsonDocument.Parse(json);
-        if (doc.RootElement.ValueKind != JsonValueKind.Array) return null;
-
-        decimal totalMgmtAndExpense = 0m;
-        foreach (var item in doc.RootElement.EnumerateArray())
+        var v2Url = $"{baseUrl}/v2/fund/factsheet/risk-spectrum?proj_id={escapedProjId}&latest=true";
+        using var v2Resp = await SendThrottledGetAsync(v2Url, key, ct).ConfigureAwait(false);
+        var resp = v2Resp;
+        if (resp is null || resp.StatusCode == HttpStatusCode.NotFound)
         {
-            var desc = item.TryGetProperty("fee_type_desc", out var d) ? (d.GetString() ?? string.Empty) : string.Empty;
-            var actualVal = TryReadDecimal(item, "actual_value");
-            if (!actualVal.HasValue || actualVal.Value <= 0m) continue;
-
-            if (desc.Contains("รวมค่าใช้จ่าย", StringComparison.OrdinalIgnoreCase) ||
-                desc.Contains("Total Expense", StringComparison.OrdinalIgnoreCase))
-            {
-                return actualVal.Value;
-            }
-
-            if (desc.Contains("การจัดการ", StringComparison.OrdinalIgnoreCase) ||
-                desc.Contains("ผู้ดูแลผลประโยชน์", StringComparison.OrdinalIgnoreCase) ||
-                desc.Contains("นายทะเบียน", StringComparison.OrdinalIgnoreCase))
-            {
-                totalMgmtAndExpense += actualVal.Value;
-            }
+            v2Resp?.Dispose();
+            resp = await SendThrottledGetAsync($"{baseUrl}/FundFactsheet/fund/{escapedProjId}/suitability", key, ct).ConfigureAwait(false);
         }
 
-        return totalMgmtAndExpense > 0m ? Math.Round(totalMgmtAndExpense, 4) : null;
+        using (resp)
+        {
+            if (resp is null || !resp.IsSuccessStatusCode || resp.StatusCode == HttpStatusCode.NoContent) return null;
+
+            var json = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+            using var doc = JsonDocument.Parse(json);
+            var elem = UnwrapFirstElement(doc.RootElement);
+            if (elem.ValueKind != JsonValueKind.Object) return null;
+
+            if (elem.TryGetProperty("risk_spectrum", out var rs))
+            {
+                if (rs.ValueKind == JsonValueKind.Number && rs.TryGetInt32(out var n) && n is >= 1 and <= 8)
+                    return n;
+
+                if (rs.ValueKind == JsonValueKind.String)
+                {
+                    var digits = new string((rs.GetString() ?? string.Empty).Where(char.IsDigit).ToArray());
+                    if (int.TryParse(digits, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) && parsed is >= 1 and <= 8)
+                        return parsed;
+                }
+            }
+            return null;
+        }
     }
 
-    private async Task<FxPolicyType> FetchFxPolicyAsync(string url, string key, FxPolicyType fallback, CancellationToken ct)
+    private async Task<decimal?> FetchActualTerPctAsync(string baseUrl, string escapedProjId, string key, CancellationToken ct)
     {
-        using var resp = await SendThrottledGetAsync(url, key, ct).ConfigureAwait(false);
-        if (resp is null || !resp.IsSuccessStatusCode || resp.StatusCode == HttpStatusCode.NoContent) return fallback;
-
-        var json = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-        if (json.Contains("ไม่ป้องกัน", StringComparison.OrdinalIgnoreCase) ||
-            json.Contains("Unhedged", StringComparison.OrdinalIgnoreCase))
+        var v2Url = $"{baseUrl}/v2/fund/factsheet/fees?proj_id={escapedProjId}&latest=true";
+        using var v2Resp = await SendThrottledGetAsync(v2Url, key, ct).ConfigureAwait(false);
+        var resp = v2Resp;
+        if (resp is null || resp.StatusCode == HttpStatusCode.NotFound)
         {
-            return FxPolicyType.Unhedged;
+            v2Resp?.Dispose();
+            resp = await SendThrottledGetAsync($"{baseUrl}/FundFactsheet/fund/{escapedProjId}/fee", key, ct).ConfigureAwait(false);
         }
 
-        if (json.Contains("ดุลยพินิจ", StringComparison.OrdinalIgnoreCase) ||
-            json.Contains("Dynamic", StringComparison.OrdinalIgnoreCase))
+        using (resp)
         {
-            return FxPolicyType.Dynamic;
+            if (resp is null || !resp.IsSuccessStatusCode || resp.StatusCode == HttpStatusCode.NoContent) return null;
+
+            var json = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+            using var doc = JsonDocument.Parse(json);
+            if (!TryGetItemsArray(doc.RootElement, out var items)) return null;
+
+            decimal totalMgmtAndExpense = 0m;
+            foreach (var item in items.EnumerateArray())
+            {
+                var desc = item.TryGetProperty("fee_type_desc", out var d) ? (d.GetString() ?? string.Empty) : string.Empty;
+                var actualVal = TryReadDecimal(item, "actual_value") ?? TryReadDecimal(item, "rate");
+                if (!actualVal.HasValue || actualVal.Value <= 0m) continue;
+
+                if (desc.Contains("รวมค่าใช้จ่าย", StringComparison.OrdinalIgnoreCase) ||
+                    desc.Contains("Total Expense", StringComparison.OrdinalIgnoreCase))
+                {
+                    return actualVal.Value;
+                }
+
+                if (desc.Contains("การจัดการ", StringComparison.OrdinalIgnoreCase) ||
+                    desc.Contains("ผู้ดูแลผลประโยชน์", StringComparison.OrdinalIgnoreCase) ||
+                    desc.Contains("นายทะเบียน", StringComparison.OrdinalIgnoreCase))
+                {
+                    totalMgmtAndExpense += actualVal.Value;
+                }
+            }
+
+            return totalMgmtAndExpense > 0m ? Math.Round(totalMgmtAndExpense, 4) : null;
+        }
+    }
+
+    private async Task<FxPolicyType> FetchFxPolicyAsync(string baseUrl, string escapedProjId, string key, FxPolicyType fallback, CancellationToken ct)
+    {
+        var v2Url = $"{baseUrl}/v2/fund/general-info/profiles?proj_id={escapedProjId}";
+        using var v2Resp = await SendThrottledGetAsync(v2Url, key, ct).ConfigureAwait(false);
+        var resp = v2Resp;
+        if (resp is null || resp.StatusCode == HttpStatusCode.NotFound)
+        {
+            v2Resp?.Dispose();
+            resp = await SendThrottledGetAsync($"{baseUrl}/FundFactsheet/fund/{escapedProjId}/policy", key, ct).ConfigureAwait(false);
         }
 
-        if (json.Contains("ทั้งหมด", StringComparison.OrdinalIgnoreCase) ||
-            json.Contains("เกือบทั้งหมด", StringComparison.OrdinalIgnoreCase) ||
-            json.Contains("Hedged", StringComparison.OrdinalIgnoreCase))
+        using (resp)
         {
-            return FxPolicyType.Hedged;
-        }
+            if (resp is null || !resp.IsSuccessStatusCode || resp.StatusCode == HttpStatusCode.NoContent) return fallback;
 
-        return fallback;
+            var json = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+            var textToInspect = json;
+            try
+            {
+                using var doc = JsonDocument.Parse(json);
+                var elem = UnwrapFirstElement(doc.RootElement);
+                if (elem.ValueKind == JsonValueKind.Object &&
+                    elem.TryGetProperty("exchange_rate_protection_policy", out var fxProp) &&
+                    fxProp.ValueKind == JsonValueKind.String &&
+                    !string.IsNullOrWhiteSpace(fxProp.GetString()))
+                {
+                    textToInspect = fxProp.GetString()!;
+                }
+            }
+            catch (JsonException)
+            {
+                // Fallback to raw JSON substring check
+            }
+
+            if (textToInspect.Contains("ไม่ป้องกัน", StringComparison.OrdinalIgnoreCase) ||
+                textToInspect.Contains("Unhedged", StringComparison.OrdinalIgnoreCase))
+            {
+                return FxPolicyType.Unhedged;
+            }
+
+            if (textToInspect.Contains("ดุลยพินิจ", StringComparison.OrdinalIgnoreCase) ||
+                textToInspect.Contains("Dynamic", StringComparison.OrdinalIgnoreCase))
+            {
+                return FxPolicyType.Dynamic;
+            }
+
+            if (textToInspect.Contains("ทั้งหมด", StringComparison.OrdinalIgnoreCase) ||
+                textToInspect.Contains("เกือบทั้งหมด", StringComparison.OrdinalIgnoreCase) ||
+                textToInspect.Contains("Hedged", StringComparison.OrdinalIgnoreCase))
+            {
+                return FxPolicyType.Hedged;
+            }
+
+            return fallback;
+        }
     }
 
     private async Task<HttpResponseMessage?> SendThrottledGetAsync(string url, string subscriptionKey, CancellationToken ct)
     {
-        using var lease = await _rateLimiter.AcquireAsync(1, ct).ConfigureAwait(false);
-        if (!lease.IsAcquired) return null;
+        for (int attempt = 0; attempt <= MaxRateLimitRetries; attempt++)
+        {
+            using var lease = await _rateLimiter.AcquireAsync(1, ct).ConfigureAwait(false);
+            if (!lease.IsAcquired) return null;
 
+            await EnforceMinimumIntervalAsync(ct).ConfigureAwait(false);
+
+            HttpResponseMessage resp;
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Get, url);
+                req.Headers.TryAddWithoutValidation(SubscriptionHeaderName, subscriptionKey);
+                resp = await _httpClient.SendAsync(req, ct).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogWarning(ex, "SEC API request error on {Url}", url);
+                return null;
+            }
+            finally
+            {
+                Volatile.Write(ref _lastRequestTimestamp, Stopwatch.GetTimestamp());
+            }
+
+            if ((int)resp.StatusCode is 421 or 429 && attempt < MaxRateLimitRetries)
+            {
+                var delay = GetRetryAfterDelay(resp);
+                _logger.LogWarning(
+                    "SEC API returned HTTP {Status} on {Url}; waiting {DelayMs}ms before retry {Attempt}/{Max}",
+                    (int)resp.StatusCode,
+                    url,
+                    (int)delay.TotalMilliseconds,
+                    attempt + 1,
+                    MaxRateLimitRetries);
+                resp.Dispose();
+                await Task.Delay(delay, ct).ConfigureAwait(false);
+                continue;
+            }
+
+            return resp;
+        }
+
+        return null;
+    }
+
+    private async Task EnforceMinimumIntervalAsync(CancellationToken ct)
+    {
+        await _pacingLock.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            using var req = new HttpRequestMessage(HttpMethod.Get, url);
-            req.Headers.TryAddWithoutValidation(SubscriptionHeaderName, subscriptionKey);
-            return await _httpClient.SendAsync(req, ct).ConfigureAwait(false);
+            var last = Volatile.Read(ref _lastRequestTimestamp);
+            if (last > 0)
+            {
+                var elapsedMs = Stopwatch.GetElapsedTime(last).TotalMilliseconds;
+                var remainingMs = MinRequestIntervalMs - elapsedMs;
+                if (remainingMs > 0)
+                {
+                    await Task.Delay(TimeSpan.FromMilliseconds(Math.Ceiling(remainingMs)), ct).ConfigureAwait(false);
+                }
+            }
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        finally
         {
-            _logger.LogWarning(ex, "SEC API request error on {Url}", url);
-            return null;
+            _pacingLock.Release();
         }
+    }
+
+    private static TimeSpan GetRetryAfterDelay(HttpResponseMessage response)
+    {
+        var retryAfter = response.Headers.RetryAfter;
+        TimeSpan? candidate = retryAfter?.Delta;
+        if (candidate is null && retryAfter?.Date is DateTimeOffset date)
+        {
+            candidate = date - DateTimeOffset.UtcNow;
+        }
+
+        var delay = candidate ?? TimeSpan.FromSeconds(2);
+        if (delay < TimeSpan.FromMilliseconds(MinRequestIntervalMs))
+        {
+            return TimeSpan.FromMilliseconds(MinRequestIntervalMs);
+        }
+
+        return delay > TimeSpan.FromSeconds(60) ? TimeSpan.FromSeconds(60) : delay;
     }
 
     public static decimal? TryParseSecDailyNav(string json)
@@ -305,8 +555,35 @@ public sealed class SecFundApiClient : ISecFundApiClient, IDisposable
         return TryReadDecimal(elem, "last_val") ?? TryReadDecimal(elem, "nav");
     }
 
-    private static JsonElement UnwrapFirstElement(JsonElement root) =>
-        root.ValueKind == JsonValueKind.Array && root.GetArrayLength() > 0 ? root[0] : root;
+    private static bool TryGetItemsArray(JsonElement root, out JsonElement items)
+    {
+        if (root.ValueKind == JsonValueKind.Object &&
+            root.TryGetProperty("items", out var prop) &&
+            prop.ValueKind == JsonValueKind.Array)
+        {
+            items = prop;
+            return true;
+        }
+
+        if (root.ValueKind == JsonValueKind.Array)
+        {
+            items = root;
+            return true;
+        }
+
+        items = default;
+        return false;
+    }
+
+    private static JsonElement UnwrapFirstElement(JsonElement root)
+    {
+        if (TryGetItemsArray(root, out var items) && items.GetArrayLength() > 0)
+        {
+            return items[0];
+        }
+
+        return root;
+    }
 
     private static decimal? TryReadDecimal(JsonElement obj, string propName)
     {
@@ -323,5 +600,6 @@ public sealed class SecFundApiClient : ISecFundApiClient, IDisposable
     public void Dispose()
     {
         _rateLimiter.Dispose();
+        _pacingLock.Dispose();
     }
 }

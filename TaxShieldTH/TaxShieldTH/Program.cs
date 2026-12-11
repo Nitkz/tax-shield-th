@@ -1,14 +1,12 @@
-using Microsoft.Extensions.Options;
 using MudBlazor.Services;
 using TaxShieldTH.Components;
-using TaxShieldTH.Data.Configuration;
 using TaxShieldTH.Data.DependencyInjection;
 using TaxShieldTH.DataCollector.DependencyInjection;
-using TaxShieldTH.Domain.Interfaces;
 using TaxShieldTH.GrpcServices;
 using TaxShieldTH.Services.DependencyInjection;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
 
 // Core Data (LiteDB), Hybrid Data Collector, Quant Scoring & Execution Tracker
 builder.Services.AddTaxShieldData(builder.Configuration);
@@ -23,17 +21,6 @@ builder.Services.AddRazorComponents()
     .AddInteractiveWebAssemblyComponents();
 
 var app = builder.Build();
-
-// Run initial Zero-Key Seed if enabled
-var dbOpts = app.Services.GetRequiredService<IOptions<LiteDbOptions>>().Value;
-if (dbOpts.SeedOnStartup)
-{
-    var seeder = app.Services.GetRequiredService<IDatabaseSeeder>();
-    await seeder.SeedAsync();
-
-    var rankingOrchestrator = app.Services.GetRequiredService<IFundRankingOrchestrator>();
-    await rankingOrchestrator.EvaluateAndSaveAllScoresAsync();
-}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
