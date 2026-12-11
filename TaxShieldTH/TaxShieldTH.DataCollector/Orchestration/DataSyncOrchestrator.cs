@@ -22,8 +22,8 @@ public sealed class DataSyncOrchestrator(
             {
                 (true, true) => "Live SEC + BOT API",
                 (true, false) => "Live SEC API + Zero-Key FX",
-                (false, true) => "Zero-Key Fund Seed + Live BOT API",
-                _ => "Zero-Key Mode (Yahoo/ECB + Local Seed)"
+                (false, true) => "Manual/CSV Funds + Live BOT API",
+                _ => "Zero-Key Mode (Yahoo/ECB + Manual/CSV)"
             };
         }
     }
@@ -83,7 +83,7 @@ public sealed class DataSyncOrchestrator(
                 Succeeded: true,
                 UsedCache: true,
                 RecordsUpserted: 0,
-                Message: "ทำงานในโหมด Zero-Key (ใช้ข้อมูลกองทุนจาก LiteDB Seed / CSV Importer)"));
+                Message: "ทำงานในโหมด Zero-Key (ใช้ข้อมูลกองทุนจากการเพิ่มเอง / CSV Importer)"));
         }
 
         return new DataSyncReport(
