@@ -10,7 +10,7 @@
 1. เปิดไฟล์ Solution `TaxShieldTH/TaxShieldTH.slnx`
 2. คลิกขวาที่โปรเจกต์ **`TaxShieldTH`** *(โปรเจกต์ฝั่ง Server ไม่ใช่ `TaxShieldTH.Client`)* แล้วเลือก **Set as Startup Project**
 3. กด **F5** (หรือ `Ctrl + F5`) เบราว์เซอร์จะเปิดขึ้นที่ `http://localhost:5211`
-   - ในการรันครั้งแรก ระบบจะสร้างไฟล์ฐานข้อมูล `App_Data/taxshield.db` พร้อม Seed ข้อมูลกองทุนเริ่มต้นและคำนวณคะแนนให้อัตโนมัติทันที
+   - ในการรันครั้งแรก ระบบจะสร้างไฟล์ฐานข้อมูล `App_Data/taxshield.litedb` พร้อม Seed ข้อมูลกองทุนเริ่มต้นและคำนวณคะแนนให้อัตโนมัติทันที
 
 ### วิธีที่ 2: รันผ่าน Command Line / PowerShell
 ```powershell
