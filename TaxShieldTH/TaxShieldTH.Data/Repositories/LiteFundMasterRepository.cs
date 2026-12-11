@@ -80,6 +80,21 @@ public sealed class LiteFundMasterRepository(
         memoryCache?.Remove(AllFundsCacheKey);
     }
 
+    public async Task<bool> DeleteAsync(string fundCode, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(fundCode)) return false;
+        var trimmed = fundCode.Trim();
+
+        var deleted = await context.ExecuteWriteAsync(db =>
+        {
+            var col = db.GetCollection<FundMaster>(LiteDbContext.FundMastersCollection);
+            return col.Delete(trimmed);
+        }, ct).ConfigureAwait(false);
+
+        memoryCache?.Remove(AllFundsCacheKey);
+        return deleted;
+    }
+
     public async Task<int> CountAsync(CancellationToken ct = default)
     {
         if (memoryCache is not null && memoryCache.TryGetValue<IReadOnlyList<FundMaster>>(AllFundsCacheKey, out var cached) && cached is not null)

@@ -93,5 +93,25 @@ public partial class FundDetailDialog : ComponentBase
         }
     }
 
+    protected async Task DeleteFundAsync()
+    {
+        if (_fund is null) return;
+        _isSaving = true;
+        try
+        {
+            await ScreenerClient.DeleteFundAsync(new DeleteFundRequest { FundCode = _fund.FundCode });
+            Snackbar.Add($"ลบกองทุน {_fund.FundCode} ออกจากรายการแล้ว", Severity.Info);
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"ลบกองทุนไม่สำเร็จ: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
     protected void Close() => MudDialog.Cancel();
 }

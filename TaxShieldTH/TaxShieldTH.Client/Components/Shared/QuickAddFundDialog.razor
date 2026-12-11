@@ -1,0 +1,148 @@
+<MudDialog>
+    <DialogContent>
+        <div class="d-flex flex-column gap-4">
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                กรอกข้อมูลสั้นๆ แค่ 3 อย่าง เพื่อเพิ่มกองทุนเข้า Watchlist ของคุณ (ข้อมูลอื่นๆ เว้นว่างไว้ได้)
+            </MudText>
+
+            @* Step 1: Fund Code *@
+            <div>
+                <MudTextField T="string"
+                              Label="1. ชื่อย่อกองทุน *"
+                              @bind-Value="_fundCode"
+                              Placeholder="เช่น KKP GB THAIESG หรือ SCBUSA-RMF"
+                              Variant="Variant.Outlined"
+                              Immediate="true"
+                              Required="true" />
+                <div class="d-flex align-center justify-space-between flex-wrap gap-1 mt-1">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                        ใช้ชื่อเดียวกับที่เห็นในแอปซื้อกองทุน หรือ Fact Sheet
+                    </MudText>
+                    <MudLink Href="https://www.finnomena.com/fund/" Target="_blank" Typo="Typo.caption" Underline="Underline.Always">
+                        ค้นหาชื่อกองทุนบน Finnomena ↗
+                    </MudLink>
+                </div>
+            </div>
+
+            @* Step 2: Category *@
+            <div>
+                <MudText Typo="Typo.subtitle2" Class="mb-2">2. กองทุนนี้เป็นประเภทไหน?</MudText>
+                <MudGrid Spacing="2">
+                    @foreach (var opt in CategoryOptions)
+                    {
+                        var selected = _category == opt.Value;
+                        <MudItem xs="6">
+                            <MudPaper Outlined="true"
+                                      Class="@($"pa-3 cursor-pointer {(selected ? "mud-border-primary" : "")}")"
+                                      Style="@(selected ? "border-width: 2px; background-color: var(--mud-palette-primary-hover);" : "")"
+                                      @onclick="@(() => SelectCategory(opt))">
+                                <div class="d-flex align-center gap-2">
+                                    <MudIcon Icon="@opt.Icon" Color="@(selected ? Color.Primary : Color.Default)" Size="Size.Small" />
+                                    <div>
+                                        <MudText Typo="Typo.body2"><strong>@opt.Title</strong></MudText>
+                                        <MudText Typo="Typo.caption" Class="mud-text-secondary">@opt.Subtitle</MudText>
+                                    </div>
+                                </div>
+                            </MudPaper>
+                        </MudItem>
+                    }
+                </MudGrid>
+            </div>
+
+            @* Step 3: Fee & Optional FX *@
+            <MudGrid Spacing="2">
+                <MudItem xs="12" sm="@(IsThaiEsgCategory ? 12 : 6)">
+                    <MudNumericField T="double"
+                                     Label="3. ค่าธรรมเนียมต่อปี (%)"
+                                     @bind-Value="_terPct"
+                                     Min="0"
+                                     Max="10"
+                                     Step="0.05"
+                                     Format="0.00"
+                                     HelperText="ดูได้จากหน้าสรุปกองทุน (เช่น 0.43)"
+                                     Variant="Variant.Outlined"
+                                     Margin="Margin.Dense" />
+                </MudItem>
+
+                @if (!IsThaiEsgCategory)
+                {
+                    <MudItem xs="12" sm="6">
+                        <MudSelect T="string"
+                                   Label="ป้องกันความเสี่ยงค่าเงินไหม?"
+                                   @bind-Value="_fxPolicy"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense">
+                            <MudSelectItem Value="@("Hedged")">ป้องกันค่าเงิน (Hedged)</MudSelectItem>
+                            <MudSelectItem Value="@("Unhedged")">ไม่ป้องกันค่าเงิน (Unhedged)</MudSelectItem>
+                            <MudSelectItem Value="@("Dynamic")">ตามดุลยพินิจผู้จัดการ (Dynamic)</MudSelectItem>
+                        </MudSelect>
+                    </MudItem>
+                }
+            </MudGrid>
+
+            @* Advanced (Collapsed by default) *@
+            <MudExpansionPanels Elevation="0" Outlined="true">
+                <MudExpansionPanel Text="ตั้งค่าขั้นสูง / เชื่อมต่อ SEC API (ไม่จำเป็นต้องกรอก)">
+                    <MudGrid Spacing="2">
+                        <MudItem xs="12" sm="6">
+                            <MudTextField T="string"
+                                          Label="รหัสโครงการ ก.ล.ต. (SecProjId)"
+                                          @bind-Value="_secProjId"
+                                          Placeholder="เช่น M0781_2566"
+                                          HelperText="ใส่เฉพาะเมื่อมี SEC API Key"
+                                          Variant="Variant.Outlined"
+                                          Margin="Margin.Dense" />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MudNumericField T="double"
+                                             Label="ค่าธรรมเนียมกองแม่ (%)"
+                                             @bind-Value="_masterFundTerPct"
+                                             Min="0"
+                                             Max="5"
+                                             Step="0.01"
+                                             Format="0.00"
+                                             Variant="Variant.Outlined"
+                                             Margin="Margin.Dense" />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MudTextField T="string"
+                                          Label="ชื่อเต็มภาษาไทย"
+                                          @bind-Value="_fundNameTh"
+                                          Variant="Variant.Outlined"
+                                          Margin="Margin.Dense" />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MudTextField T="string"
+                                          Label="บลจ. (ผู้จัดการกองทุน)"
+                                          @bind-Value="_amcName"
+                                          Variant="Variant.Outlined"
+                                          Margin="Margin.Dense" />
+                        </MudItem>
+                    </MudGrid>
+                    <div class="mt-2">
+                        <MudLink Href="https://market.sec.or.th/public/mrap/MRAPView.aspx" Target="_blank" Typo="Typo.caption">
+                            ค้นหารหัสโครงการในเว็บ ก.ล.ต. ↗
+                        </MudLink>
+                    </div>
+                </MudExpansionPanel>
+            </MudExpansionPanels>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" OnClick="@Cancel">ยกเลิก</MudButton>
+        <MudSpacer />
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Primary"
+                   Disabled="@(_isBusy || string.IsNullOrWhiteSpace(_fundCode))"
+                   OnClick="@(() => SaveAsync(openCsvAfter: false))">
+            บันทึกอย่างเดียว
+        </MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.UploadFile"
+                   Disabled="@(_isBusy || string.IsNullOrWhiteSpace(_fundCode))"
+                   OnClick="@(() => SaveAsync(openCsvAfter: true))">
+            บันทึก &amp; นำเข้า NAV ต่อเลย
+        </MudButton>
+    </DialogActions>
+</MudDialog>

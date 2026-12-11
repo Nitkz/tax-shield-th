@@ -25,6 +25,10 @@
         <MudPaper Outlined="true" Class="async-container__empty">
             <MudIcon Icon="@Icons.Material.Outlined.Inbox" Size="Size.Large" Class="mud-text-secondary mb-2" />
             <MudText Typo="Typo.body1" Class="mud-text-secondary">@EmptyMessage</MudText>
+            @if (EmptyContent is not null)
+            {
+                <div class="mt-3">@EmptyContent</div>
+            }
         </MudPaper>
     }
     else

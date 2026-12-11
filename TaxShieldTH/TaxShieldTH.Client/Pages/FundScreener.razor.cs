@@ -61,4 +61,29 @@ public partial class FundScreener : ComponentBase
             await LoadScreenerAsync();
         }
     }
+
+    protected async Task OpenQuickAddDialogAsync()
+    {
+        var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true };
+        var dialogRef = await DialogService.ShowAsync<QuickAddFundDialog>("เพิ่มกองทุนที่สนใจ", options);
+        var result = await dialogRef.Result;
+        if (result is { Canceled: false, Data: QuickAddFundDialog.QuickAddResult added })
+        {
+            if (added.OpenCsvImport)
+            {
+                var importParams = new DialogParameters<DataSyncImportDialog>
+                {
+                    { x => x.InitialFundCode, added.FundCode }
+                };
+                var importRef = await DialogService.ShowAsync<DataSyncImportDialog>("นำเข้าข้อมูล NAV & ตั้งค่าผู้เสียภาษี", importParams, options);
+                await importRef.Result;
+            }
+
+            await LoadScreenerAsync();
+        }
+        else if (result is { Canceled: false })
+        {
+            await LoadScreenerAsync();
+        }
+    }
 }

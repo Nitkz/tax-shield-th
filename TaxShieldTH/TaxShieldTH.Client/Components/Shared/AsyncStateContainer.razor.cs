@@ -10,6 +10,7 @@ public partial class AsyncStateContainer : ComponentBase
     [Parameter] public bool IsEmpty { get; set; }
     [Parameter] public string EmptyMessage { get; set; } = "ยังไม่มีข้อมูลแสดงผล";
     [Parameter] public EventCallback OnRetry { get; set; }
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     protected Task InvokeRetryAsync() => OnRetry.InvokeAsync();

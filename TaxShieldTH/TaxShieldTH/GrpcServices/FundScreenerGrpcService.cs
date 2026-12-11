@@ -132,6 +132,82 @@ public sealed class FundScreenerGrpcService(
         return MapRankedItem(updated, updatedScore);
     }
 
+    public override async Task<FundRankedItemDto> UpsertFund(
+        UpsertFundRequest request,
+        ServerCallContext context)
+    {
+        var ct = context.CancellationToken;
+        var fundCode = request.FundCode?.Trim().ToUpperInvariant();
+        if (string.IsNullOrWhiteSpace(fundCode))
+        {
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "กรุณาระบุชื่อย่อกองทุน (FundCode)"));
+        }
+
+        if (!Enum.TryParse<Domain.Enums.FundCategory>(request.Category, ignoreCase: true, out var category))
+        {
+            category = Domain.Enums.FundCategory.ThaiESG_Equity;
+        }
+
+        if (!Enum.TryParse<Domain.Enums.FxPolicyType>(request.FxPolicy, ignoreCase: true, out var fxPolicy))
+        {
+            fxPolicy = category is Domain.Enums.FundCategory.RMF_US or Domain.Enums.FundCategory.RMF_Global
+                ? Domain.Enums.FxPolicyType.Hedged
+                : Domain.Enums.FxPolicyType.None;
+        }
+
+        var benchmarkSymbol = category switch
+        {
+            Domain.Enums.FundCategory.ThaiESG_Equity => BenchmarkSymbols.SetEsg,
+            Domain.Enums.FundCategory.RMF_US => BenchmarkSymbols.Spx,
+            Domain.Enums.FundCategory.RMF_Global => BenchmarkSymbols.MsciWorld,
+            _ => BenchmarkSymbols.None
+        };
+
+        var existing = await fundMasterRepository.GetByCodeAsync(fundCode, ct);
+        var entity = (existing ?? new FundMaster
+        {
+            FundCode = fundCode,
+            CutoffTime = new TimeOnly(15, 30),
+            SettlementDays = category is Domain.Enums.FundCategory.RMF_US or Domain.Enums.FundCategory.RMF_Global ? 4 : 2,
+            HolidayCountries = category is Domain.Enums.FundCategory.RMF_US ? ["TH", "US"]
+                : category is Domain.Enums.FundCategory.RMF_Global ? ["TH", "US", "LU"]
+                : ["TH"]
+        }) with
+        {
+            SecProjId = string.IsNullOrWhiteSpace(request.SecProjId) ? existing?.SecProjId : request.SecProjId.Trim(),
+            FundNameTh = string.IsNullOrWhiteSpace(request.FundNameTh) ? (existing?.FundNameTh ?? fundCode) : request.FundNameTh.Trim(),
+            AmcName = string.IsNullOrWhiteSpace(request.AmcName) ? (existing?.AmcName ?? "ระบุเอง") : request.AmcName.Trim(),
+            Category = category,
+            BenchmarkSymbol = benchmarkSymbol,
+            TerPct = Math.Clamp(Math.Round((decimal)request.TerPct, 4), 0m, 10m),
+            MasterFundTerPct = Math.Clamp(Math.Round((decimal)request.MasterFundTerPct, 4), 0m, 5m),
+            FxPolicy = fxPolicy,
+            RiskLevel = request.RiskLevel is >= 1 and <= 8 ? request.RiskLevel : (category == Domain.Enums.FundCategory.ThaiESG_Bond ? 3 : 6)
+        };
+
+        await fundMasterRepository.UpsertAsync(entity, ct);
+        var scores = await fundRankingOrchestrator.EvaluateAndSaveAllScoresAsync(ct: ct);
+        var savedScore = scores.FirstOrDefault(s => s.FundCode.Equals(entity.FundCode, StringComparison.OrdinalIgnoreCase));
+
+        return MapRankedItem(entity, savedScore);
+    }
+
+    public override async Task<DeleteFundResponse> DeleteFund(
+        DeleteFundRequest request,
+        ServerCallContext context)
+    {
+        var ct = context.CancellationToken;
+        var fundCode = request.FundCode?.Trim();
+        if (string.IsNullOrWhiteSpace(fundCode))
+        {
+            return new DeleteFundResponse { Deleted = false };
+        }
+
+        var deleted = await fundMasterRepository.DeleteAsync(fundCode, ct);
+        await fundScoreRepository.DeleteByFundCodeAsync(fundCode, ct);
+        return new DeleteFundResponse { Deleted = deleted };
+    }
+
     public static FundRankedItemDto MapRankedItem(FundMaster fund, FundScore? score) => new()
     {
         FundCode = fund.FundCode,

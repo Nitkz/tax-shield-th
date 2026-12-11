@@ -10,5 +10,6 @@ public interface IFundMasterRepository
     Task<IReadOnlyList<FundMaster>> GetByCategoryAsync(FundCategory category, CancellationToken ct = default);
     Task UpsertAsync(FundMaster fund, CancellationToken ct = default);
     Task UpsertManyAsync(IEnumerable<FundMaster> funds, CancellationToken ct = default);
+    Task<bool> DeleteAsync(string fundCode, CancellationToken ct = default);
     Task<int> CountAsync(CancellationToken ct = default);
 }

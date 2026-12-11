@@ -81,6 +81,10 @@
         </AsyncStateContainer>
     </DialogContent>
     <DialogActions>
+        <MudButton Variant="Variant.Text" Color="Color.Error" StartIcon="@Icons.Material.Filled.DeleteOutline" OnClick="@DeleteFundAsync" Disabled="@(_isSaving || _fund is null)">
+            ลบกองทุนนี้
+        </MudButton>
+        <MudSpacer />
         <MudButton Variant="Variant.Text" OnClick="@Close">ปิดหน้าต่าง</MudButton>
         <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Save" OnClick="@SaveOverridesAsync" Disabled="@(_isSaving || _fund is null)">
             บันทึก Override & คำนวณคะแนนใหม่

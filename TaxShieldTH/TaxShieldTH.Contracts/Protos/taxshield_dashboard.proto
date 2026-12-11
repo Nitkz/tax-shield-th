@@ -82,6 +82,8 @@ service FundScreenerGrpc {
   rpc GetScreenerSnapshot (GetScreenerRequest) returns (ScreenerSnapshotResponse);
   rpc GetFundDetail (GetFundDetailRequest) returns (FundDetailResponse);
   rpc UpdateFundOverrides (UpdateFundOverridesRequest) returns (FundRankedItemDto);
+  rpc UpsertFund (UpsertFundRequest) returns (FundRankedItemDto);
+  rpc DeleteFund (DeleteFundRequest) returns (DeleteFundResponse);
 }
 
 message GetScreenerRequest {}
@@ -154,6 +156,26 @@ message UpdateFundOverridesRequest {
   double master_fund_ter_pct = 2;
   string last_tax_order_date_override_iso = 3;
   string cutoff_time_override_iso = 4;
+}
+
+message UpsertFundRequest {
+  string fund_code = 1;
+  string sec_proj_id = 2;
+  string fund_name_th = 3;
+  string amc_name = 4;
+  string category = 5;
+  double ter_pct = 6;
+  double master_fund_ter_pct = 7;
+  string fx_policy = 8;
+  int32 risk_level = 9;
+}
+
+message DeleteFundRequest {
+  string fund_code = 1;
+}
+
+message DeleteFundResponse {
+  bool deleted = 1;
 }
 
 // ============================================================================

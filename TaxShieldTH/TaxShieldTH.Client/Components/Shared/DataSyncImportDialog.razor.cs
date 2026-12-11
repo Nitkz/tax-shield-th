@@ -12,6 +12,8 @@ public partial class DataSyncImportDialog : ComponentBase
     [Inject] private SimulatorGrpc.SimulatorGrpcClient SimulatorClient { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
 
+    [Parameter] public string? InitialFundCode { get; set; }
+
     private string _defaultFundCode = string.Empty;
     private string _csvContent = string.Empty;
     private string? _selectedFileName;
@@ -21,6 +23,11 @@ public partial class DataSyncImportDialog : ComponentBase
 
     protected override async Task OnInitializedAsync()
     {
+        if (!string.IsNullOrWhiteSpace(InitialFundCode))
+        {
+            _defaultFundCode = InitialFundCode.Trim().ToUpperInvariant();
+        }
+
         try
         {
             var resp = await SimulatorClient.GetProfileAndSimulateAsync(new GetProfileRequest { TaxYear = 2569 });

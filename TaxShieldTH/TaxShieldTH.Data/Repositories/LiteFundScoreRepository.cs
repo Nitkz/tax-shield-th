@@ -31,4 +31,12 @@ public sealed class LiteFundScoreRepository(LiteDbContext context) : IFundScoreR
             var normalized = scores.Select(s => s with { FundCode = s.FundCode.Trim() }).ToList();
             col.Upsert(normalized);
         }, ct);
+
+    public Task DeleteByFundCodeAsync(string fundCode, CancellationToken ct = default) =>
+        context.ExecuteWriteAsync(db =>
+        {
+            if (string.IsNullOrWhiteSpace(fundCode)) return;
+            var col = db.GetCollection<FundScore>(LiteDbContext.FundScoresCollection);
+            col.Delete(fundCode.Trim());
+        }, ct);
 }

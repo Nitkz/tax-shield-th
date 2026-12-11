@@ -7,6 +7,13 @@
                        Subtitle="จัดอันดับกองทุน Thai ESG และ Foreign RMF ด้วยเกณฑ์ค่าธรรมเนียมรวม ความปลอดภัยเทียบเกราะภาษี และสัญญาณค่าเงิน USD/THB"
                        Icon="@Icons.Material.Filled.Leaderboard">
         <Actions>
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.AddCircleOutline"
+                       Disabled="@_isLoading"
+                       OnClick="@OpenQuickAddDialogAsync">
+                เพิ่มกองทุน (Quick Add)
+            </MudButton>
             <MudButton Variant="Variant.Outlined"
                        Color="Color.Primary"
                        StartIcon="@Icons.Material.Filled.Refresh"
@@ -20,8 +27,17 @@
     <AsyncStateContainer IsLoading="@_isLoading"
                          ErrorMessage="@_errorMessage"
                          IsEmpty="@(_allFunds.Count == 0)"
-                         EmptyMessage="ไม่พบข้อมูลกองทุนในระบบ"
+                         EmptyMessage="ยังไม่มีกองทุนใน Watchlist — เพิ่มกองทุนที่เล็งไว้เพื่อเริ่มเปรียบเทียบและนำเข้า NAV จริง"
                          OnRetry="@LoadScreenerAsync">
+        <EmptyContent>
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.AddCircleOutline"
+                       OnClick="@OpenQuickAddDialogAsync">
+                + เพิ่มกองทุนที่เล็งไว้ (Quick Add)
+            </MudButton>
+        </EmptyContent>
+        <ChildContent>
 
         @if (_fxSignal is not null)
         {
@@ -52,5 +68,6 @@
                 </MudTabPanel>
             </MudTabs>
         </MudPaper>
+        </ChildContent>
     </AsyncStateContainer>
 </div>
