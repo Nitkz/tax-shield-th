@@ -1,0 +1,7 @@
+<div class="cutoff-badge">
+    <div class="cutoff-badge__date">
+        <MudIcon Icon="@Icons.Material.Outlined.Schedule" Size="Size.Small" Color="@AlertColor" />
+        <span>@LastOrderDateIso (@CutoffTimeIso น.)</span>
+    </div>
+    <StatusSignalChip CutoffAlert="@AlertEnum" Label="@DaysLeftText" Variant="Variant.Outlined" />
+</div>

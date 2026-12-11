@@ -1,0 +1,13 @@
+<div class="nav-shell">
+    <MudNavMenu Bordered="true" Color="Color.Primary" Class="py-2">
+        <MudText Typo="Typo.overline" Class="nav-group-label mud-text-secondary">
+            เมนูหลัก (Tax Year 2569)
+        </MudText>
+        @foreach (var item in Items)
+        {
+            <MudNavLink Href="@item.Href" Match="@item.Match" Icon="@item.Icon">
+                @item.Title
+            </MudNavLink>
+        }
+    </MudNavMenu>
+</div>

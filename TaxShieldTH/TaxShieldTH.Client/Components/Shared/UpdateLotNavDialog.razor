@@ -1,0 +1,22 @@
+<MudDialog>
+    <DialogContent>
+        <div class="nav-update-dialog">
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                อัปเดตราคา NAV ที่ได้รับจัดสรรจริงของ <strong>@FundCode</strong> (ยอดซื้อ @AmountThb.ToString("N2") บาท)
+            </MudText>
+            <MudNumericField T="double"
+                             Label="ราคา NAV ตอนจัดสรรหน่วยลงทุน"
+                             @bind-Value="_navValue"
+                             Min="0.0001"
+                             Format="N4"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense" />
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" OnClick="@Cancel">ยกเลิก</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@SaveAsync" Disabled="@(_isSaving || _navValue <= 0)">
+            บันทึก NAV & คำนวณหน่วย
+        </MudButton>
+    </DialogActions>
+</MudDialog>

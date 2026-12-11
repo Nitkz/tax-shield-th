@@ -1,0 +1,9 @@
+.error-shell {
+    padding: 2rem;
+    font-family: 'Inter', 'Noto Sans Thai', sans-serif;
+}
+
+.error-title,
+.error-subtitle {
+    color: #dc2626;
+}

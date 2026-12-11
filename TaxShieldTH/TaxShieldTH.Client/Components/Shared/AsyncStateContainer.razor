@@ -1,0 +1,34 @@
+<div class="async-container">
+    @if (IsLoading)
+    {
+        <div class="async-container__loading">
+            <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Medium" />
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">@LoadingMessage</MudText>
+        </div>
+    }
+    else if (!string.IsNullOrWhiteSpace(ErrorMessage))
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="my-2">
+            <div class="async-container__error-row">
+                <span>@ErrorMessage</span>
+                @if (OnRetry.HasDelegate)
+                {
+                    <MudButton Variant="Variant.Text" Color="Color.Error" Size="Size.Small" OnClick="@InvokeRetryAsync">
+                        ลองใหม่
+                    </MudButton>
+                }
+            </div>
+        </MudAlert>
+    }
+    else if (IsEmpty)
+    {
+        <MudPaper Outlined="true" Class="async-container__empty">
+            <MudIcon Icon="@Icons.Material.Outlined.Inbox" Size="Size.Large" Class="mud-text-secondary mb-2" />
+            <MudText Typo="Typo.body1" Class="mud-text-secondary">@EmptyMessage</MudText>
+        </MudPaper>
+    }
+    else
+    {
+        @ChildContent
+    }
+</div>

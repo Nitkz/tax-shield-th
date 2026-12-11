@@ -1,0 +1,76 @@
+<div class="fund-table-host">
+    <MudSimpleTable Hover="true" Bordered="true" Dense="false" Class="fund-comp-table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>กองทุน / บลจ.</th>
+                <th>หมวด / FX</th>
+                <th class="num-col">ค่าธรรมเนียมรวม</th>
+                <th>Max Drawdown vs เกราะภาษี</th>
+                <th class="num-col">Return / Sharpe 3Y</th>
+                <th class="num-col">คะแนนรวม</th>
+                <th class="center-col">รายละเอียด</th>
+            </tr>
+        </thead>
+        <tbody>
+            @{
+                var rank = 0;
+            }
+            @foreach (var f in Funds)
+            {
+                rank++;
+                <tr class="fund-row" @onclick="@(() => InvokeSelectAsync(f.FundCode))">
+                    <td class="rank-cell">#@rank</td>
+                    <td>
+                        <div class="fund-title-cell">
+                            <div class="fund-code-row">
+                                <span class="fund-code">@f.FundCode</span>
+                                @if (f.IsPartialHistory)
+                                {
+                                    <StatusSignalChip Label="@($"{f.HistoryStatusBadge} (x{f.HistoryPenaltyMultiplier:0.00})")" Color="Color.Warning" Variant="Variant.Outlined" />
+                                }
+                                @if (f.HasLowLiquidityWarning)
+                                {
+                                    <StatusSignalChip Label="Low Liquidity" Color="Color.Error" Variant="Variant.Outlined" />
+                                }
+                            </div>
+                            <span class="fund-sub mud-text-secondary">@f.AmcName — @f.FundNameTh</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="fund-cat-cell">
+                            <span class="fund-cat">@f.Category</span>
+                            @if (!f.IsThaiEsg)
+                            {
+                                <StatusSignalChip Label="@f.FxPolicy" Color="@GetFxChipColor(f.FxPolicy)" Variant="Variant.Outlined" />
+                            }
+                        </div>
+                    </td>
+                    <td class="num-col">
+                        <MudTooltip Text="@($"TER กองไทย {f.TerPct:0.00}% + Master Fund {f.MasterFundTerPct:0.00}%")">
+                            <span class="fee-val">@f.TotalFeeDragPct.ToString("0.00")%</span>
+                        </MudTooltip>
+                    </td>
+                    <td>
+                        <CushionSafetyBar MaxDrawdownPct="@f.MaxDrawdown3Y" TaxCushionPct="@f.TaxCushionPct" />
+                    </td>
+                    <td class="num-col">
+                        <div class="quant-cell">
+                            <span>@f.AnnualizedReturn3Y.ToString("+0.00;-0.00;0.00")%/ปี</span>
+                            <span class="mud-text-secondary">Sharpe: @f.SharpeRatio3Y.ToString("0.00")</span>
+                        </div>
+                    </td>
+                    <td class="num-col">
+                        <span class="final-score-pill">@f.FinalScore.ToString("0.0")</span>
+                    </td>
+                    <td class="center-col">
+                        <MudIconButton Icon="@Icons.Material.Filled.Insights"
+                                       Color="Color.Primary"
+                                       Size="Size.Small"
+                                       OnClick="@(() => InvokeSelectAsync(f.FundCode))" />
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+</div>

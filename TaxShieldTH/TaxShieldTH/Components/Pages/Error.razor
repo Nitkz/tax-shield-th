@@ -1,0 +1,13 @@
+@page "/Error"
+
+<PageTitle>Error</PageTitle>
+
+<div class="error-shell">
+    <h1 class="error-title">Error.</h1>
+    <h2 class="error-subtitle">An error occurred while processing your request.</h2>
+
+    @if (ShowRequestId)
+    {
+        <p><strong>Request ID:</strong> <code>@RequestId</code></p>
+    }
+</div>

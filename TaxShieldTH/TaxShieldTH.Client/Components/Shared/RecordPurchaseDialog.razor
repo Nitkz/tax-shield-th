@@ -1,0 +1,48 @@
+<MudDialog>
+    <DialogContent>
+        <div class="purchase-dialog">
+            <MudSelect T="string" Label="รหัสกองทุน (Fund Code)" @bind-Value="_fundCode" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@LockFundCode">
+                @foreach (var fundItem in AvailableFunds)
+                {
+                    <MudSelectItem Value="@fundItem">@fundItem</MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudTextField T="string"
+                          Label="วันที่สั่งซื้อจริง (YYYY-MM-DD)"
+                          @bind-Value="_purchaseDateIso"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          HelperText="เช่น 2026-12-15 (ใช้คำนวณวันครบกำหนด 5 ปีวันชนวัน)" />
+
+            <MudNumericField T="double"
+                             Label="จำนวนเงินที่ซื้อจริง (บาท)"
+                             @bind-Value="_amountThb"
+                             Min="100"
+                             Max="2000000"
+                             Format="N2"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense" />
+
+            <MudNumericField T="double?"
+                             Label="ราคา NAV ที่ได้รับการจัดสรร (เว้นว่างได้หากรอ T+2)"
+                             @bind-Value="_navAtPurchase"
+                             Min="0.0001"
+                             Format="N4"
+                             Clearable="true"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense" />
+
+            @if (!string.IsNullOrWhiteSpace(_errorText))
+            {
+                <MudAlert Severity="Severity.Error" Dense="true">@_errorText</MudAlert>
+            }
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" OnClick="@Cancel" Disabled="@_isSaving">ยกเลิก</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.CheckCircle" OnClick="@SubmitAsync" Disabled="@_isSaving">
+            บันทึกเข้า Tax-Lot Vault
+        </MudButton>
+    </DialogActions>
+</MudDialog>

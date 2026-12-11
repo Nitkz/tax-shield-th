@@ -1,0 +1,32 @@
+<div class="breakdown-panel">
+    <div class="breakdown-row">
+        <div class="breakdown-row__header">
+            <span>@Pillar1Label</span>
+            <span class="breakdown-row__score">@FeeScore.ToString("0.0") / @Pillar1Max.ToString("0")</span>
+        </div>
+        <MudProgressLinear Value="@ToPct(FeeScore, Pillar1Max)" Color="Color.Primary" Rounded="true" Size="Size.Medium" />
+    </div>
+
+    <div class="breakdown-row">
+        <div class="breakdown-row__header">
+            <span>@Pillar2Label</span>
+            <span class="breakdown-row__score">@SafetyOrEfficiencyScore.ToString("0.0") / @Pillar2Max.ToString("0")</span>
+        </div>
+        <MudProgressLinear Value="@ToPct(SafetyOrEfficiencyScore, Pillar2Max)" Color="Color.Success" Rounded="true" Size="Size.Medium" />
+    </div>
+
+    <div class="breakdown-row">
+        <div class="breakdown-row__header">
+            <span>@Pillar3Label</span>
+            <span class="breakdown-row__score">@RiskOrFxBonusScore.ToString("0.0") / @Pillar3Max.ToString("0")</span>
+        </div>
+        <MudProgressLinear Value="@ToPct(RiskOrFxBonusScore, Pillar3Max)" Color="Color.Info" Rounded="true" Size="Size.Medium" />
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(RationaleSummary))
+    {
+        <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true" Class="mt-2">
+            @RationaleSummary
+        </MudAlert>
+    }
+</div>

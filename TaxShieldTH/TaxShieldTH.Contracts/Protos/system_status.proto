@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+option csharp_namespace = "TaxShieldTH.Contracts.Grpc";
+
+package taxshield.v1;
+
+service SystemStatusGrpc {
+  rpc GetStatus (GetStatusRequest) returns (GetStatusResponse);
+}
+
+message GetStatusRequest {}
+
+message GetStatusResponse {
+  int32 tax_year = 1;
+  string data_mode = 2;
+  int32 seeded_fund_count = 3;
+  string server_time_iso = 4;
+}

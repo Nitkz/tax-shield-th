@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+  </Folder>
+  <Project Path="TaxShieldTH.Client/TaxShieldTH.Client.csproj" />
+  <Project Path="TaxShieldTH.Contracts/TaxShieldTH.Contracts.csproj" />
+  <Project Path="TaxShieldTH.Data/TaxShieldTH.Data.csproj" />
+  <Project Path="TaxShieldTH.DataCollector/TaxShieldTH.DataCollector.csproj" />
+  <Project Path="TaxShieldTH.Domain/TaxShieldTH.Domain.csproj" />
+  <Project Path="TaxShieldTH.Services/TaxShieldTH.Services.csproj" />
+  <Project Path="TaxShieldTH.Tests/TaxShieldTH.Tests.csproj" />
+  <Project Path="TaxShieldTH/TaxShieldTH.csproj" />
+</Solution>

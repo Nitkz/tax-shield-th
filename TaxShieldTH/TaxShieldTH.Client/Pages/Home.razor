@@ -1,0 +1,197 @@
+@page "/"
+
+<PageTitle>Tax-Shield Simulator | TaxShieldTH</PageTitle>
+
+<div class="sim-page">
+    <PageSectionHeader Title="Tax-Shield Simulator (ปีภาษี 2569)"
+                       Subtitle="จำลองงบประมาณล้างฐานภาษี 25% เปรียบเทียบสัดส่วน Thai ESG และ Foreign RMF พร้อมคำนวณ Effective CAGR 5 ปี"
+                       Icon="@Icons.Material.Filled.Calculate">
+        <Actions>
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Default"
+                       Size="Size.Small"
+                       OnClick="@ResetToExactBracketCapAsync">
+                ตั้งงบพอดีฐาน 25% (166,098)
+            </MudButton>
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Save"
+                       Disabled="@_isSaving"
+                       OnClick="@SaveAndStayAsync">
+                บันทึกแผนงบประมาณ
+            </MudButton>
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Secondary"
+                       EndIcon="@Icons.Material.Filled.ArrowForward"
+                       Disabled="@_isSaving"
+                       OnClick="@SaveAndGoToExecutionAsync">
+                ไปหน้าแบ่งไม้ซื้อ ธ.ค.
+            </MudButton>
+        </Actions>
+    </PageSectionHeader>
+
+    <AsyncStateContainer IsLoading="@_isInitialLoading" ErrorMessage="@_errorMessage" OnRetry="@LoadInitialAsync">
+        @if (_simulation is not null)
+        {
+            @foreach (var warn in _simulation.Warnings)
+            {
+                <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Dense="true">@warn</MudAlert>
+            }
+
+            <MudGrid Spacing="3">
+                <MudItem xs="12" sm="6" md="3">
+                    <KpiStatCard Title="ภาษีที่ประหยัดได้ทันที"
+                                 Value="@_simulation.TaxSavedTotal.ToString("N2")"
+                                 Unit="บาท"
+                                 HelperText="@TaxSavedBreakdownText"
+                                 Icon="@Icons.Material.Filled.Savings"
+                                 AccentColor="Color.Success" />
+                </MudItem>
+                <MudItem xs="12" sm="6" md="3">
+                    <KpiStatCard Title="ต้นทุนเงินสดสุทธิจริง"
+                                 Value="@_simulation.EffectiveCost.ToString("N2")"
+                                 Unit="บาท"
+                                 HelperText="@($"จากเงินลงทุนรวม {_simulation.Budget:N0} บาท")"
+                                 Icon="@Icons.Material.Filled.AccountBalanceWallet"
+                                 AccentColor="Color.Primary" />
+                </MudItem>
+                <MudItem xs="12" sm="6" md="3">
+                    <KpiStatCard Title="Tax Cushion (เกราะกันขาดทุน)"
+                                 Value="@_simulation.TaxCushionPct.ToString("0.00")"
+                                 Unit="%"
+                                 HelperText="ส่วนลดภาษีช่วยรับแรงกระแทกพอร์ต"
+                                 Icon="@Icons.Material.Filled.Shield"
+                                 AccentColor="Color.Info" />
+                </MudItem>
+                <MudItem xs="12" sm="6" md="3">
+                    <KpiStatCard Title="Effective CAGR (5 ปี)"
+                                 Value="@_simulation.EffectiveCagr5Y.ToString("+0.00;-0.00;0.00")"
+                                 Unit="% / ปี"
+                                 HelperText="@($"เทียบ Nominal ปกติ {_simulation.NominalCagr5Y:0.00}% / ปี")"
+                                 Icon="@Icons.Material.Filled.TrendingUp"
+                                 AccentColor="Color.Secondary" />
+                </MudItem>
+            </MudGrid>
+
+            <MudGrid Spacing="3" Class="mt-1">
+                <MudItem xs="12" md="5">
+                    <MudPaper Elevation="1" Class="sim-controls-card">
+                        <MudText Typo="Typo.h6" Class="sim-card-title">ปรับพารามิเตอร์จำลองพอร์ต</MudText>
+
+                        <div class="sim-control-block">
+                            <div class="sim-control-label">
+                                <span>งบประมาณลงทุนรวม</span>
+                                <span class="sim-mono-val">@_budget.ToString("N0") บาท</span>
+                            </div>
+                            <MudSlider T="double"
+                                       Value="@_budget"
+                                       ValueChanged="@OnBudgetChangedAsync"
+                                       Min="100000"
+                                       Max="300000"
+                                       Step="500"
+                                       Color="Color.Primary" />
+                            <MudNumericField T="double"
+                                             Value="@_budget"
+                                             ValueChanged="@OnBudgetChangedAsync"
+                                             Min="10000"
+                                             Max="800000"
+                                             Format="N0"
+                                             Label="ระบุยอดเงินลงทุนเอง (บาท)"
+                                             Variant="Variant.Outlined"
+                                             Margin="Margin.Dense" />
+                        </div>
+
+                        <MudDivider />
+
+                        <div class="sim-control-block">
+                            <div class="sim-control-label">
+                                <span>สัดส่วน Thai ESG : Foreign RMF</span>
+                                <span class="sim-mono-val">@_esgSharePct.ToString("0")% : @((100 - _esgSharePct).ToString("0"))%</span>
+                            </div>
+                            <MudSlider T="double"
+                                       Value="@_esgSharePct"
+                                       ValueChanged="@OnEsgShareChangedAsync"
+                                       Min="0"
+                                       Max="100"
+                                       Step="5"
+                                       Color="Color.Success" />
+                            <div class="sim-split-pills">
+                                <StatusSignalChip Label="@($"Thai ESG: {_simulation.EsgAllocated:N0} บาท")" Color="Color.Success" Variant="Variant.Outlined" />
+                                <StatusSignalChip Label="@($"Foreign RMF: {_simulation.RmfAllocated:N0} บาท")" Color="Color.Secondary" Variant="Variant.Outlined" />
+                            </div>
+                        </div>
+
+                        <MudDivider />
+
+                        <MudGrid Spacing="2">
+                            <MudItem xs="6">
+                                <MudNumericField T="double"
+                                                 Value="@_expectedEsgReturnPct"
+                                                 ValueChanged="@OnEsgReturnChangedAsync"
+                                                 Min="-5"
+                                                 Max="15"
+                                                 Step="0.5"
+                                                 Format="0.0"
+                                                 Label="ผลตอบแทนคาดหวัง Thai ESG (%/ปี)"
+                                                 Variant="Variant.Outlined"
+                                                 Margin="Margin.Dense" />
+                            </MudItem>
+                            <MudItem xs="6">
+                                <MudNumericField T="double"
+                                                 Value="@_expectedRmfReturnPct"
+                                                 ValueChanged="@OnRmfReturnChangedAsync"
+                                                 Min="-5"
+                                                 Max="20"
+                                                 Step="0.5"
+                                                 Format="0.0"
+                                                 Label="ผลตอบแทนคาดหวัง Foreign RMF (%/ปี)"
+                                                 Variant="Variant.Outlined"
+                                                 Margin="Margin.Dense" />
+                            </MudItem>
+                        </MudGrid>
+                    </MudPaper>
+                </MudItem>
+
+                <MudItem xs="12" md="7">
+                    <MudPaper Elevation="1" Class="sim-chart-card">
+                        <MudText Typo="Typo.h6" Class="sim-card-title">เปรียบเทียบมูลค่าพอร์ต 5 ปี เทียบต้นทุนจริงหลังหักภาษี</MudText>
+
+                        @if (_chartSeries.Count > 0)
+                        {
+                            <MudChart T="double"
+                                      ChartType="ChartType.Line"
+                                      ChartSeries="@_chartSeries"
+                                      ChartLabels="@_chartLabels"
+                                      Width="100%"
+                                      Height="260px" />
+                        }
+
+                        <MudSimpleTable Hover="true" Dense="true" Bordered="true" Class="mt-3 sim-table">
+                            <thead>
+                                <tr>
+                                    <th>ปีที่</th>
+                                    <th class="num-col">พอร์ต Thai ESG</th>
+                                    <th class="num-col">พอร์ต Foreign RMF</th>
+                                    <th class="num-col">มูลค่ารวมสุทธิ</th>
+                                    <th class="num-col">กำไรรวมสิทธิ์ภาษี</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in _simulation.YearlyRows)
+                                {
+                                    <tr>
+                                        <td>ปีที่ @row.Year</td>
+                                        <td class="num-col">@row.EsgValue.ToString("N0")</td>
+                                        <td class="num-col">@row.RmfValue.ToString("N0")</td>
+                                        <td class="num-col font-bold">@row.TotalPortfolioValue.ToString("N0")</td>
+                                        <td class="num-col gain-positive">+@row.NetGainWithTaxShield.ToString("N0")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </MudSimpleTable>
+                    </MudPaper>
+                </MudItem>
+            </MudGrid>
+        }
+    </AsyncStateContainer>
+</div>

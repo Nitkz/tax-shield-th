@@ -1,0 +1,134 @@
+@page "/execution"
+
+<PageTitle>December Execution Plan | TaxShieldTH</PageTitle>
+
+<div class="exec-page">
+    <PageSectionHeader Title="December Execution Plan (แบ่งไม้ซื้อเดือนธันวาคม)"
+                       Subtitle="กระจายไม้ซื้อหลบวันหยุดไทย/ต่างประเทศ พร้อมตรวจจับสัญญาณย่อตัว (Buy Dip) และนับถอยหลังเส้นตาย Cutoff"
+                       Icon="@Icons.Material.Filled.CalendarMonth">
+        <Actions>
+            <MudButtonGroup Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small">
+                <MudButton Variant="@(_trancheCount == 3 ? Variant.Filled : Variant.Outlined)" OnClick="@(() => ChangeTrancheCountAsync(3))">แบ่ง 3 ไม้</MudButton>
+                <MudButton Variant="@(_trancheCount == 4 ? Variant.Filled : Variant.Outlined)" OnClick="@(() => ChangeTrancheCountAsync(4))">แบ่ง 4 ไม้</MudButton>
+            </MudButtonGroup>
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Default"
+                       Size="Size.Small"
+                       StartIcon="@Icons.Material.Filled.Description"
+                       Disabled="@(_plan is null)"
+                       OnClick="@DownloadMarkdownAsync">
+                Export .MD
+            </MudButton>
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Secondary"
+                       Size="Size.Small"
+                       StartIcon="@Icons.Material.Filled.TableView"
+                       Disabled="@(_plan is null)"
+                       OnClick="@DownloadCsvAsync">
+                Export .CSV
+            </MudButton>
+        </Actions>
+    </PageSectionHeader>
+
+    <AsyncStateContainer IsLoading="@_isLoading" ErrorMessage="@_errorMessage" OnRetry="@LoadPlanAsync">
+        @if (_plan is not null)
+        {
+            @foreach (var warn in _plan.Warnings)
+            {
+                <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Dense="true">@warn</MudAlert>
+            }
+
+            <MudGrid Spacing="3">
+                @foreach (var item in _plan.MarketRadar)
+                {
+                    <MudItem xs="12" sm="6" md="3">
+                        <MarketRadarCard Item="@item" />
+                    </MudItem>
+                }
+            </MudGrid>
+
+            <MudPaper Elevation="1" Class="exec-budget-bar">
+                <div class="exec-budget-bar__stats">
+                    <div>
+                        <span class="mud-text-secondary">งบเป้าหมายปี @_plan.TaxYear:</span>
+                        <strong class="mono-num">@_plan.TotalTargetBudgetThb.ToString("N2") บ.</strong>
+                    </div>
+                    <div>
+                        <span class="mud-text-secondary">ซื้อจริงแล้ว (Executed):</span>
+                        <strong class="mono-num text-success">@_plan.TotalExecutedAmountThb.ToString("N2") บ.</strong>
+                    </div>
+                    <div>
+                        <span class="mud-text-secondary">งบคงเหลือรอซื้อ:</span>
+                        <strong class="mono-num text-primary">@_plan.TotalRemainingBudgetThb.ToString("N2") บ.</strong>
+                    </div>
+                </div>
+                <MudProgressLinear Value="@ExecutedProgressPct" Color="Color.Success" Rounded="true" Size="Size.Large" />
+            </MudPaper>
+
+            <MudPaper Elevation="1" Class="exec-table-card">
+                @if (_plan.Tranches.Count == 0)
+                {
+                    <div class="exec-completed-box">
+                        <MudIcon Icon="@Icons.Material.Filled.Verified" Color="Color.Success" Size="Size.Large" />
+                        <MudText Typo="Typo.h6">ดำเนินการซื้อครบตามงบประมาณเป้าหมายปี @_plan.TaxYear เรียบร้อยแล้ว!</MudText>
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/vault">เปิดดูทะเบียน Tax-Lot Vault</MudButton>
+                    </div>
+                }
+                else
+                {
+                    <MudSimpleTable Hover="true" Bordered="true" Class="exec-table">
+                        <thead>
+                            <tr>
+                                <th>ไม้ที่</th>
+                                <th>วันทำการเป้าหมาย</th>
+                                <th>กองทุน / หมวดหมู่</th>
+                                <th class="num-col">ยอดซื้อแนะนำ (บาท)</th>
+                                <th>สัญญาณตลาด</th>
+                                <th>เส้นตาย Cutoff ปี 2569</th>
+                                <th class="center-col">บันทึกซื้อจริง</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var t in _plan.Tranches)
+                            {
+                                <tr>
+                                    <td class="mono-num font-bold">ไม้ที่ @t.TrancheNo</td>
+                                    <td class="mono-num">@t.TargetDateIso</td>
+                                    <td>
+                                        <div class="exec-fund-col">
+                                            <strong>@t.FundCode</strong>
+                                            <span class="mud-text-secondary">@t.Category</span>
+                                        </div>
+                                    </td>
+                                    <td class="num-col font-bold">@t.PlannedAmountThb.ToString("N2")</td>
+                                    <td>
+                                        <MudTooltip Text="@t.SignalReasonTh">
+                                            <div>
+                                                <StatusSignalChip DipSignal="@((DipActionSignal)t.DipSignalCode)" />
+                                            </div>
+                                        </MudTooltip>
+                                    </td>
+                                    <td>
+                                        <CutoffCountdownBadge LastOrderDateIso="@t.LastTaxEligibleOrderDateIso"
+                                                              CutoffTimeIso="@t.CutoffTimeIso"
+                                                              RemainingBusinessDays="@t.RemainingBusinessDays"
+                                                              AlertCode="@t.CutoffAlertCode" />
+                                    </td>
+                                    <td class="center-col">
+                                        <MudButton Variant="Variant.Filled"
+                                                   Color="Color.Primary"
+                                                   Size="Size.Small"
+                                                   StartIcon="@Icons.Material.Filled.Check"
+                                                   OnClick="@(() => ConfirmTranchePurchaseAsync(t))">
+                                            ยืนยันซื้อจริง
+                                        </MudButton>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                }
+            </MudPaper>
+        }
+    </AsyncStateContainer>
+</div>

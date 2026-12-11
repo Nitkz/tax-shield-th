@@ -1,0 +1,35 @@
+.safety-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 175px;
+}
+
+.safety-bar__labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+}
+
+.safety-bar__mdd {
+    font-weight: 600;
+}
+
+.safety-bar__margin {
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.safety-bar__margin--safe {
+    color: #15803d;
+}
+
+.safety-bar__margin--warn {
+    color: #d97706;
+}
+
+.safety-bar__margin--danger {
+    color: #dc2626;
+}

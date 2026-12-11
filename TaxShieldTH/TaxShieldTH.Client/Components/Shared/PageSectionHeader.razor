@@ -1,0 +1,24 @@
+<div class="section-header">
+    <div class="section-header__title-group">
+        @if (!string.IsNullOrWhiteSpace(Icon))
+        {
+            <MudAvatar Color="@IconColor" Variant="Variant.Outlined" Size="Size.Medium" Class="section-header__avatar">
+                <MudIcon Icon="@Icon" Size="Size.Small" />
+            </MudAvatar>
+        }
+        <div>
+            <MudText Typo="Typo.h5" Class="section-header__title">@Title</MudText>
+            @if (!string.IsNullOrWhiteSpace(Subtitle))
+            {
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">@Subtitle</MudText>
+            }
+        </div>
+    </div>
+
+    @if (Actions is not null)
+    {
+        <div class="section-header__actions">
+            @Actions
+        </div>
+    }
+</div>

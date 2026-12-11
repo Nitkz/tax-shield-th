@@ -1,0 +1,25 @@
+## .NET / Visual Studio / Rider Ignore Rules
+bin/
+obj/
+out/
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+TestResults/
+coverage*.xml
+coverage*.json
+
+## Secrets & Local Environment Overrides
+appsettings.Local.json
+*.Secrets.json
+.env
+
+## Runtime LiteDB Database Files
+App_Data/*.db
+App_Data/*.db-log
+*.litedb
+*.litedb-log

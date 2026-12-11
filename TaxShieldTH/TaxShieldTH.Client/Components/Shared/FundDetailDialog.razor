@@ -1,0 +1,89 @@
+<MudDialog>
+    <DialogContent>
+        <AsyncStateContainer IsLoading="@_isLoading" ErrorMessage="@_errorMessage" OnRetry="@LoadDetailAsync">
+            @if (_fund is not null)
+            {
+                <div class="fund-dialog">
+                    <div class="fund-dialog__top-meta">
+                        <div>
+                            <MudText Typo="Typo.subtitle1" Class="fund-dialog__name">@_fund.FundNameTh</MudText>
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                                @_fund.AmcName | หมวด: @_fund.Category | FX: @_fund.FxPolicy | ความเสี่ยงระดับ @_fund.RiskLevel
+                            </MudText>
+                        </div>
+                        <div class="fund-dialog__total-badge">
+                            <span class="fund-dialog__score-num">@_fund.FinalScore.ToString("0.0")</span>
+                            <span class="fund-dialog__score-max">/ 100</span>
+                        </div>
+                    </div>
+
+                    <MudDivider />
+
+                    <MudText Typo="Typo.subtitle2">ที่มาของคะแนน (Score Breakdown)</MudText>
+                    <ScoreBreakdownPanel IsThaiEsg="@_fund.IsThaiEsg"
+                                         FeeScore="@_fund.FeeScore"
+                                         SafetyOrEfficiencyScore="@_fund.SafetyOrEfficiencyScore"
+                                         RiskOrFxBonusScore="@_fund.RiskOrFxBonusScore"
+                                         RationaleSummary="@_fund.RationaleSummary" />
+
+                    <CushionSafetyBar MaxDrawdownPct="@_fund.MaxDrawdown3Y" TaxCushionPct="@_fund.TaxCushionPct" />
+
+                    @if (_navSeries.Count > 0)
+                    {
+                        <MudText Typo="Typo.subtitle2" Class="mt-2">แนวโน้มราคา NAV ย้อนหลัง (@_fund.DataDaysCount วันทำการ)</MudText>
+                        <div class="fund-dialog__chart-box">
+                            <MudChart T="double"
+                                      ChartType="ChartType.Line"
+                                      ChartSeries="@_navSeries"
+                                      ChartLabels="@_navLabels"
+                                      Width="100%"
+                                      Height="230px" />
+                        </div>
+                    }
+
+                    <MudDivider />
+
+                    <MudText Typo="Typo.subtitle2">ปรับปรุงค่าธรรมเนียมกองทุนหลัก / วันปิดรับคำสั่งปลายปี (Local Override)</MudText>
+                    <MudGrid Spacing="2">
+                        <MudItem xs="12" sm="4">
+                            <MudNumericField T="double"
+                                             Label="Master Fund TER (% ต่อปี)"
+                                             @bind-Value="_editMasterTerPct"
+                                             Min="0"
+                                             Max="5"
+                                             Step="0.01"
+                                             Format="0.00"
+                                             Variant="Variant.Outlined"
+                                             Margin="Margin.Dense"
+                                             HelperText="@($"รวม = {(_fund.TerPct + _editMasterTerPct):0.00}%")" />
+                        </MudItem>
+                        <MudItem xs="12" sm="4">
+                            <MudTextField T="string"
+                                          Label="วัน Cutoff สุดท้าย (YYYY-MM-DD)"
+                                          @bind-Value="_editCutoffDateIso"
+                                          Clearable="true"
+                                          Variant="Variant.Outlined"
+                                          Margin="Margin.Dense"
+                                          HelperText="Priority 1: วันปิดรับเฉพาะกิจ" />
+                        </MudItem>
+                        <MudItem xs="12" sm="4">
+                            <MudTextField T="string"
+                                          Label="เวลา Cutoff พิเศษ (HH:mm)"
+                                          @bind-Value="_editCutoffTimeIso"
+                                          Clearable="true"
+                                          Variant="Variant.Outlined"
+                                          Margin="Margin.Dense"
+                                          HelperText="Priority 2: เช่น 14:00 (ปกติ 15:30)" />
+                        </MudItem>
+                    </MudGrid>
+                </div>
+            }
+        </AsyncStateContainer>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" OnClick="@Close">ปิดหน้าต่าง</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Save" OnClick="@SaveOverridesAsync" Disabled="@(_isSaving || _fund is null)">
+            บันทึก Override & คำนวณคะแนนใหม่
+        </MudButton>
+    </DialogActions>
+</MudDialog>

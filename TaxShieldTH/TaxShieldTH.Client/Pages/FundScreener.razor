@@ -1,0 +1,56 @@
+@page "/screener"
+
+<PageTitle>Fund Screener & Ranking | TaxShieldTH</PageTitle>
+
+<div class="screener-page">
+    <PageSectionHeader Title="Fund Screener & Tax-Adjusted Ranking"
+                       Subtitle="จัดอันดับกองทุน Thai ESG และ Foreign RMF ด้วยเกณฑ์ค่าธรรมเนียมรวม ความปลอดภัยเทียบเกราะภาษี และสัญญาณค่าเงิน USD/THB"
+                       Icon="@Icons.Material.Filled.Leaderboard">
+        <Actions>
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Refresh"
+                       Disabled="@_isLoading"
+                       OnClick="@LoadScreenerAsync">
+                รีเฟรชตารางคะแนน
+            </MudButton>
+        </Actions>
+    </PageSectionHeader>
+
+    <AsyncStateContainer IsLoading="@_isLoading"
+                         ErrorMessage="@_errorMessage"
+                         IsEmpty="@(_allFunds.Count == 0)"
+                         EmptyMessage="ไม่พบข้อมูลกองทุนในระบบ"
+                         OnRetry="@LoadScreenerAsync">
+
+        @if (_fxSignal is not null)
+        {
+            <MudPaper Elevation="1" Class="fx-banner">
+                <div class="fx-banner__left">
+                    <MudIcon Icon="@Icons.Material.Filled.CurrencyExchange" Color="Color.Secondary" />
+                    <div>
+                        <div class="fx-banner__metrics">
+                            <span>USD/THB ล่าสุด: <strong>@_fxSignal.UsdThbClose.ToString("0.0000")</strong></span>
+                            <span>| SMA200: <strong>@_fxSignal.UsdThbSma200.ToString("0.0000")</strong></span>
+                            <span>(@_fxSignal.DeviationFromSma200Pct.ToString("+0.00;-0.00;0.00")%)</span>
+                        </div>
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">@_fxSignal.SummaryTh</MudText>
+                    </div>
+                </div>
+                <StatusSignalChip Label="@($"FX Strategy: {_fxSignal.RecommendedPolicy}")" Color="Color.Secondary" />
+            </MudPaper>
+        }
+
+        <MudPaper Elevation="1" Class="screener-tabs-card">
+            <MudTabs Rounded="true" ApplyEffectsToContainer="true" TabPanelsClass="pt-3">
+                <MudTabPanel Text="@($"Thai ESG ({ThaiEsgFunds.Count})")" Icon="@Icons.Material.Filled.Spa">
+                    <FundComparisonTable Funds="@ThaiEsgFunds" OnFundSelected="@OpenFundDetailDialogAsync" />
+                </MudTabPanel>
+
+                <MudTabPanel Text="@($"Foreign RMF ({ForeignRmfFunds.Count})")" Icon="@Icons.Material.Filled.Public">
+                    <FundComparisonTable Funds="@ForeignRmfFunds" OnFundSelected="@OpenFundDetailDialogAsync" />
+                </MudTabPanel>
+            </MudTabs>
+        </MudPaper>
+    </AsyncStateContainer>
+</div>

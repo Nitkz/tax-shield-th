@@ -1,0 +1,44 @@
+.appbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    margin-left: 0.25rem;
+}
+
+.appbar-brand__title {
+    font-weight: 700;
+    font-size: 1.125rem;
+    letter-spacing: -0.01em;
+}
+
+.appbar-mode-pill {
+    font-size: 0.72rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.12);
+    color: #cbd5e1;
+    display: none;
+}
+
+@media (min-width: 960px) {
+    .appbar-mode-pill {
+        display: inline-block;
+    }
+}
+
+.appbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+}
+
+.main-content-shell {
+    min-height: calc(100vh - 64px);
+    padding: 1.75rem 1.25rem 2.5rem;
+}
+
+@media (min-width: 960px) {
+    .main-content-shell {
+        padding: 2rem 1.75rem 3rem;
+    }
+}

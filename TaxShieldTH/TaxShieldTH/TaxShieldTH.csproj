@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TaxShieldTH.Client\TaxShieldTH.Client.csproj" />
+    <ProjectReference Include="..\TaxShieldTH.Contracts\TaxShieldTH.Contracts.csproj" />
+    <ProjectReference Include="..\TaxShieldTH.Domain\TaxShieldTH.Domain.csproj" />
+    <ProjectReference Include="..\TaxShieldTH.Data\TaxShieldTH.Data.csproj" />
+    <ProjectReference Include="..\TaxShieldTH.DataCollector\TaxShieldTH.DataCollector.csproj" />
+    <ProjectReference Include="..\TaxShieldTH.Services\TaxShieldTH.Services.csproj" />
+    <PackageReference Include="Grpc.AspNetCore" />
+    <PackageReference Include="Grpc.AspNetCore.Web" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
+    <PackageReference Include="MudBlazor" />
+  </ItemGroup>
+
+</Project>

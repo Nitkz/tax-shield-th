@@ -1,0 +1,162 @@
+@page "/vault"
+
+<PageTitle>Tax-Lot Vault | TaxShieldTH</PageTitle>
+
+<div class="vault-page">
+    <PageSectionHeader Title="Tax-Lot Vault & Maturity Calendar"
+                       Subtitle="ทะเบียนรายการซื้อกองทุนลดหย่อนภาษี จำนวนหน่วยสะสม และวันครบกำหนดขายคืน (5 ปีเต็มวันชนวัน / RMF อายุ 55 ปี)"
+                       Icon="@Icons.Material.Filled.AccountBalanceWallet">
+        <Actions>
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       Size="Size.Small"
+                       StartIcon="@Icons.Material.Filled.Add"
+                       Disabled="@(_vault is null)"
+                       OnClick="@OpenManualPurchaseDialogAsync">
+                บันทึกซื้อกองทุนเพิ่ม
+            </MudButton>
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Secondary"
+                       Size="Size.Small"
+                       StartIcon="@Icons.Material.Filled.Download"
+                       Disabled="@(_vault is null || _vault.Lots.Count == 0)"
+                       OnClick="@DownloadLotsCsvAsync">
+                Export ทะเบียน .CSV
+            </MudButton>
+        </Actions>
+    </PageSectionHeader>
+
+    <AsyncStateContainer IsLoading="@_isLoading" ErrorMessage="@_errorMessage" OnRetry="@LoadVaultAsync">
+        @if (_vault is not null)
+        {
+            @if (_vault.MissingBirthDateWarning)
+            {
+                <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Dense="true">
+                    ยังไม่ได้ระบุวันเดือนปีเกิดในโปรไฟล์: สำหรับกองทุน RMF ต้องมีอายุครบ 55 ปีบริบูรณ์เพิ่มเติมตามกฎหมายสรรพากร (ตั้งค่าได้ที่ปุ่ม "นำเข้า CSV / โปรไฟล์" ด้านบน)
+                </MudAlert>
+            }
+
+            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true">
+                ข้อกำหนด Multi-AMC: วันครบกำหนดขายคืนคำนวณแยกระดับ Tax-Lot ตามวันที่ซื้อจริงของแต่ละ บลจ.
+            </MudAlert>
+
+            <MudGrid Spacing="3">
+                <MudItem xs="12" sm="4">
+                    <KpiStatCard Title="ยอดซื้อสะสมปีภาษี 2569"
+                                 Value="@_vault.TotalInvestedThb.ToString("N2")"
+                                 Unit="บาท"
+                                 HelperText="@($"รวม {_vault.ExecutedLotCount} รายการที่ยืนยันแล้ว")"
+                                 Icon="@Icons.Material.Filled.Paid"
+                                 AccentColor="Color.Primary" />
+                </MudItem>
+                <MudItem xs="12" sm="4">
+                    <KpiStatCard Title="ภาษีที่ล็อกสิทธิ์ลดหย่อนได้แล้ว"
+                                 Value="@_vault.EstimatedTaxSavedLockedThb.ToString("N2")"
+                                 Unit="บาท"
+                                 HelperText="คำนวณตามขั้นภาษี 25% / 20%"
+                                 Icon="@Icons.Material.Filled.VerifiedUser"
+                                 AccentColor="Color.Success" />
+                </MudItem>
+                <MudItem xs="12" sm="4">
+                    <KpiStatCard Title="วันปลดล็อกขายคืนเร็วที่สุด"
+                                 Value="@_vault.EarliestUnlockDateIso"
+                                 HelperText="วันที่พ้นเงื่อนไขถือครองล็อตแรก"
+                                 Icon="@Icons.Material.Filled.LockOpen"
+                                 AccentColor="Color.Info" />
+                </MudItem>
+            </MudGrid>
+
+            @if (_vault.Lots.Count == 0)
+            {
+                <MudPaper Outlined="true" Class="vault-empty-card">
+                    <MudIcon Icon="@Icons.Material.Outlined.ReceiptLong" Size="Size.Large" Class="mud-text-secondary" />
+                    <MudText Typo="Typo.h6">ยังไม่มีรายการซื้อจริงที่บันทึกในปีภาษี @_vault.TaxYear</MudText>
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                        คุณสามารถกดปุ่ม "ยืนยันซื้อจริง" จากหน้า December Execution Plan หรือกดปุ่ม "บันทึกซื้อกองทุนเพิ่ม" ด้านบนได้ทันที
+                    </MudText>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="/execution">
+                        ไปที่แผนซื้อเดือนธันวาคม
+                    </MudButton>
+                </MudPaper>
+            }
+            else
+            {
+                <MudPaper Elevation="1" Class="vault-table-card">
+                    <MudSimpleTable Hover="true" Bordered="true" Class="vault-table">
+                        <thead>
+                            <tr>
+                                <th>วันที่ซื้อ</th>
+                                <th>กองทุน / หมวด</th>
+                                <th class="num-col">จำนวนเงิน (บาท)</th>
+                                <th class="num-col">NAV / จำนวนหน่วย</th>
+                                <th>วันครบกำหนดขายคืน (Eligible Sell Date)</th>
+                                <th class="center-col">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var lot in _vault.Lots)
+                            {
+                                <tr>
+                                    <td class="mono-num">@lot.PurchaseDateIso</td>
+                                    <td>
+                                        <div class="vault-fund-col">
+                                            <strong>@lot.FundCode</strong>
+                                            <span class="mud-text-secondary">@lot.Category</span>
+                                        </div>
+                                    </td>
+                                    <td class="num-col font-bold">@lot.AmountThb.ToString("N2")</td>
+                                    <td class="num-col">
+                                        @if (lot.HasNav)
+                                        {
+                                            <div class="vault-units-col">
+                                                <span>@lot.Units.ToString("N4") หน่วย</span>
+                                                <span class="mud-text-secondary">@@ @lot.NavAtPurchase.ToString("N4")</span>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <MudButton Variant="Variant.Text"
+                                                       Color="Color.Info"
+                                                       Size="Size.Small"
+                                                       OnClick="@(() => OpenUpdateNavDialogAsync(lot))">
+                                                + ระบุราคา NAV
+                                            </MudButton>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="vault-maturity-col">
+                                            <div class="vault-maturity-row">
+                                                <span class="mono-num font-bold">@lot.EligibleSellDateIso</span>
+                                                <StatusSignalChip Label="@(lot.IsThaiEsg ? "5 ปีวันชนวัน" : "5 ปี + อายุ 55 ปี")"
+                                                                  Color="@(lot.IsThaiEsg ? Color.Success : Color.Secondary)"
+                                                                  Variant="Variant.Outlined" />
+                                                <StatusSignalChip Label="@(lot.DaysUntilEligible == 0 ? "ขายคืนได้แล้ว" : $"อีก {lot.DaysUntilEligible:N0} วัน")"
+                                                                  Color="@(lot.DaysUntilEligible == 0 ? Color.Success : Color.Default)"
+                                                                  Variant="Variant.Filled" />
+                                            </div>
+                                            <span class="vault-rule-note mud-text-secondary">@lot.MaturityRuleNote</span>
+                                        </div>
+                                    </td>
+                                    <td class="center-col">
+                                        <MudTooltip Text="แก้ไขราคา NAV">
+                                            <MudIconButton Icon="@Icons.Material.Outlined.Edit"
+                                                           Size="Size.Small"
+                                                           Color="Color.Primary"
+                                                           OnClick="@(() => OpenUpdateNavDialogAsync(lot))" />
+                                        </MudTooltip>
+                                        <MudTooltip Text="ลบรายการนี้">
+                                            <MudIconButton Icon="@Icons.Material.Outlined.DeleteOutline"
+                                                           Size="Size.Small"
+                                                           Color="Color.Error"
+                                                           OnClick="@(() => DeleteLotAsync(lot))" />
+                                        </MudTooltip>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                </MudPaper>
+            }
+        }
+    </AsyncStateContainer>
+</div>

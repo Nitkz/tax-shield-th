@@ -1,0 +1,44 @@
+.fund-dialog {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+    padding: 0.5rem 0.25rem;
+}
+
+.fund-dialog__top-meta {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.fund-dialog ::deep .fund-dialog__name {
+    font-weight: 700;
+}
+
+.fund-dialog__total-badge {
+    display: flex;
+    align-items: baseline;
+    gap: 0.25rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 10px;
+    background-color: rgba(15, 118, 110, 0.12);
+    font-family: 'JetBrains Mono', monospace;
+    flex-shrink: 0;
+}
+
+.fund-dialog__score-num {
+    font-size: 1.4rem;
+    font-weight: 700;
+}
+
+.fund-dialog__score-max {
+    font-size: 0.8rem;
+    opacity: 0.75;
+}
+
+.fund-dialog__chart-box {
+    width: 100%;
+    padding: 0.5rem 0;
+    overflow-x: auto;
+}

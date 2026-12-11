@@ -1,0 +1,53 @@
+@inherits LayoutComponentBase
+
+<MudThemeProvider Theme="@_theme" IsDarkMode="@_isDarkMode" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudAppBar Elevation="1" Dense="false">
+        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@ToggleDrawer" />
+        <div class="appbar-brand">
+            <MudIcon Icon="@Icons.Material.Filled.Shield" Color="Color.Primary" />
+            <span class="appbar-brand__title">TaxShieldTH</span>
+            <StatusSignalChip Label="ปีภาษี 2569" Color="Color.Primary" Variant="Variant.Filled" />
+            <span class="appbar-mode-pill">@_activeMode</span>
+        </div>
+        <MudSpacer />
+        <div class="appbar-actions">
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Inherit"
+                       Size="Size.Small"
+                       StartIcon="@Icons.Material.Filled.Sync"
+                       Disabled="@(_isSyncing || _cooldownSecondsLeft > 0)"
+                       OnClick="@SyncMarketDataAsync">
+                @SyncButtonLabel
+            </MudButton>
+
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Inherit"
+                       Size="Size.Small"
+                       StartIcon="@Icons.Material.Filled.UploadFile"
+                       OnClick="@OpenDataSettingsDialogAsync">
+                นำเข้า CSV / โปรไฟล์
+            </MudButton>
+
+            <MudTooltip Text="สลับโหมดสีสว่าง / มืด">
+                <MudIconButton Icon="@DarkModeIcon" Color="Color.Inherit" OnClick="@ToggleDarkMode" />
+            </MudTooltip>
+        </div>
+    </MudAppBar>
+
+    <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="1">
+        <NavMenu />
+    </MudDrawer>
+
+    <MudMainContent>
+        <div class="main-content-shell">
+            <MudContainer MaxWidth="MaxWidth.ExtraLarge">
+                @Body
+            </MudContainer>
+        </div>
+    </MudMainContent>
+</MudLayout>

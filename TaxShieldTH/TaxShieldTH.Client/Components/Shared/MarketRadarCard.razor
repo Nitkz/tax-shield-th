@@ -1,0 +1,24 @@
+<div class="radar-host">
+    <MudPaper Elevation="1" Class="radar-card">
+        <div class="radar-card__top">
+            <div>
+                <span class="radar-card__symbol">@Item.Symbol</span>
+                <span class="radar-card__date mud-text-secondary">@Item.DateIso</span>
+            </div>
+            <StatusSignalChip Label="@BadgeText" Color="@BadgeColor" Variant="Variant.Outlined" />
+        </div>
+
+        @if (Item.HasData)
+        {
+            <div class="radar-card__close">@Item.Close.ToString("N2")</div>
+            <div class="radar-card__sub-metrics mud-text-secondary">
+                <span>SMA20: @Item.Sma20.ToString("N2")</span>
+                <span>RSI14: @Item.Rsi14.ToString("N1")</span>
+            </div>
+        }
+        else
+        {
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">ยังไม่มีข้อมูลดัชนี</MudText>
+        }
+    </MudPaper>
+</div>

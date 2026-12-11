@@ -1,0 +1,7 @@
+.nav-update-dialog {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+    padding: 0.5rem 0.25rem;
+    min-width: 280px;
+}

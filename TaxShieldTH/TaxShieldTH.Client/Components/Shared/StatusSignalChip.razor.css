@@ -1,0 +1,9 @@
+.signal-chip-wrap {
+    display: inline-flex;
+    align-items: center;
+}
+
+.signal-chip-wrap ::deep .signal-chip {
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}

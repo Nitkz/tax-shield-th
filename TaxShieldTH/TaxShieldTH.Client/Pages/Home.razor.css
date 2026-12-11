@@ -1,0 +1,68 @@
+.sim-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1.35rem;
+}
+
+.sim-page ::deep .sim-controls-card,
+.sim-page ::deep .sim-chart-card {
+    padding: 1.5rem 1.75rem;
+    border-radius: 14px;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+}
+
+.sim-page ::deep .sim-card-title {
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+}
+
+.sim-control-block {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.sim-control-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.92rem;
+    font-weight: 600;
+}
+
+.sim-mono-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+}
+
+.sim-split-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+}
+
+.sim-page ::deep .sim-table th,
+.sim-page ::deep .sim-table td {
+    padding: 0.75rem 1rem;
+}
+
+.sim-page ::deep .sim-table .num-col {
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+}
+
+.font-bold {
+    font-weight: 700;
+}
+
+.gain-positive {
+    color: #15803d;
+    font-weight: 600;
+}

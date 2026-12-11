@@ -1,0 +1,34 @@
+<div class="kpi-host">
+    <MudPaper Elevation="1" Class="kpi-card">
+        <div class="kpi-card__header">
+            <MudText Typo="Typo.subtitle2" Class="mud-text-secondary">@Title</MudText>
+            @if (!string.IsNullOrWhiteSpace(Icon))
+            {
+                <div class="kpi-card__icon-box">
+                    <MudIcon Icon="@Icon" Color="@AccentColor" Size="Size.Small" />
+                </div>
+            }
+        </div>
+
+        @if (IsLoading)
+        {
+            <MudSkeleton Width="65%" Height="2.25rem" Class="my-1" />
+            <MudSkeleton Width="85%" Height="1rem" />
+        }
+        else
+        {
+            <div class="kpi-card__value-row">
+                <span class="kpi-card__value">@Value</span>
+                @if (!string.IsNullOrWhiteSpace(Unit))
+                {
+                    <span class="kpi-card__unit mud-text-secondary">@Unit</span>
+                }
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(HelperText))
+            {
+                <MudText Typo="Typo.caption" Class="mud-text-secondary kpi-card__helper">@HelperText</MudText>
+            }
+        }
+    </MudPaper>
+</div>
