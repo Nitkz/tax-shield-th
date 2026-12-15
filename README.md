@@ -52,5 +52,5 @@ dotnet run --project "TaxShieldTH/TaxShieldTH/TaxShieldTH.csproj"
 - **คู่มือการใช้งาน (`docs/guides/`):**
   - [USER_GUIDE.md](./docs/guides/USER_GUIDE.md) — วิธีเปิดรัน ลำดับการใช้งาน 5 ขั้นตอน และรูปแบบไฟล์ CSV
 - **แผนงานพัฒนา (`docs/plan/`):**
-  - **กำลังเตรียมพัฒนา (Phase 02):** [phase02.md](./docs/plan/phase02/phase02.md) — ระบบสำรวจกองทุนลดหย่อนภาษีทั้งประเทศไทย (`Thai ESG` & `RMF` ทุก บลจ. ~450 กอง) & เปรียบเทียบกองทุนลดหย่อนภาษีจับคู่ชนกัน 2–4 กอง
+  - **พัฒนาเสร็จสมบูรณ์แล้ว (Archive - Phase 02):** [phase02.md](./docs/plan/archive/phase02/phase02.md) — ระบบสำรวจกองทุนลดหย่อนภาษีทั้งประเทศไทย (`Thai ESG` & `RMF` ทุก บลจ. ผ่าน SEC API v2) & เปรียบเทียบกองทุนลดหย่อนภาษีจับคู่ชนกัน 2–4 กอง (`/explorer`, `/compare`)
   - **พัฒนาเสร็จสมบูรณ์แล้ว (Archive - Phase 01):** [phase01.md](./docs/plan/archive/phase01/phase01.md)

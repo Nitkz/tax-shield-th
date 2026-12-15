@@ -46,6 +46,12 @@ public partial class TaxFundExplorer : ComponentBase, IDisposable
 
     protected int TotalPages => Math.Max(1, (int)Math.Ceiling(_totalCount / (double)PageSize));
 
+    protected bool HasActiveFilters =>
+        !string.IsNullOrWhiteSpace(_keyword) ||
+        _selectedTaxType != "ALL" ||
+        _selectedAssetPolicy != "ALL" ||
+        _selectedAmc != "ALL";
+
     protected override async Task OnInitializedAsync()
     {
         SelectionState.OnChanged += HandleSelectionChanged;
@@ -105,6 +111,29 @@ public partial class TaxFundExplorer : ComponentBase, IDisposable
             _isSyncingCatalog = false;
             _syncProgress = null;
         }
+    }
+
+    protected async Task OnKeywordDebouncedAsync(string _)
+    {
+        await SearchFirstPageAsync();
+    }
+
+    protected async Task OnTaxTypeChangedAsync(string value)
+    {
+        _selectedTaxType = value;
+        await SearchFirstPageAsync();
+    }
+
+    protected async Task OnAssetPolicyChangedAsync(string value)
+    {
+        _selectedAssetPolicy = value;
+        await SearchFirstPageAsync();
+    }
+
+    protected async Task OnAmcChangedAsync(string value)
+    {
+        _selectedAmc = value;
+        await SearchFirstPageAsync();
     }
 
     protected async Task SearchFirstPageAsync()

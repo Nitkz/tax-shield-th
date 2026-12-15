@@ -89,22 +89,35 @@
                 <MudTextField T="string"
                               Label="ค้นหารหัสย่อ / ชื่อกองทุน"
                               @bind-Value="_keyword"
+                              DebounceInterval="250"
+                              OnDebounceIntervalElapsed="@OnKeywordDebouncedAsync"
                               Placeholder="เช่น S&P, NASDAQ, GOLD, GB, THAIESG"
                               Variant="Variant.Outlined"
                               Margin="Margin.Dense"
                               Immediate="true"
+                              Clearable="true"
                               Adornment="Adornment.Start"
                               AdornmentIcon="@Icons.Material.Filled.Search" />
             </MudItem>
             <MudItem xs="12" sm="4" md="2">
-                <MudSelect T="string" Label="ประเภทสิทธิ์ภาษี" @bind-Value="_selectedTaxType" Variant="Variant.Outlined" Margin="Margin.Dense">
+                <MudSelect T="string"
+                           Label="ประเภทสิทธิ์ภาษี"
+                           Value="@_selectedTaxType"
+                           ValueChanged="@OnTaxTypeChangedAsync"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense">
                     <MudSelectItem Value="@("ALL")">ทั้งหมด (ESG + RMF)</MudSelectItem>
                     <MudSelectItem Value="@("ThaiESG")">เฉพาะ Thai ESG</MudSelectItem>
                     <MudSelectItem Value="@("RMF")">เฉพาะ RMF</MudSelectItem>
                 </MudSelect>
             </MudItem>
             <MudItem xs="12" sm="4" md="3">
-                <MudSelect T="string" Label="นโยบายสินทรัพย์" @bind-Value="_selectedAssetPolicy" Variant="Variant.Outlined" Margin="Margin.Dense">
+                <MudSelect T="string"
+                           Label="นโยบายสินทรัพย์"
+                           Value="@_selectedAssetPolicy"
+                           ValueChanged="@OnAssetPolicyChangedAsync"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense">
                     <MudSelectItem Value="@("ALL")">ทุกนโยบายสินทรัพย์</MudSelectItem>
                     @foreach (var opt in PolicyOptions)
                     {
@@ -113,7 +126,12 @@
                 </MudSelect>
             </MudItem>
             <MudItem xs="12" sm="4" md="3">
-                <MudSelect T="string" Label="บลจ. (AMC)" @bind-Value="_selectedAmc" Variant="Variant.Outlined" Margin="Margin.Dense">
+                <MudSelect T="string"
+                           Label="บลจ. (AMC)"
+                           Value="@_selectedAmc"
+                           ValueChanged="@OnAmcChangedAsync"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense">
                     <MudSelectItem Value="@("ALL")">ทุก บลจ.</MudSelectItem>
                     @if (_status is not null)
                     {
@@ -124,12 +142,14 @@
                     }
                 </MudSelect>
             </MudItem>
-            <MudItem xs="12" Class="d-flex justify-end gap-2">
-                <MudButton Variant="Variant.Outlined" OnClick="@ResetFiltersAsync">ล้างตัวกรอง</MudButton>
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Search" OnClick="@SearchFirstPageAsync">
-                    ค้นหากองทุน
-                </MudButton>
-            </MudItem>
+            @if (HasActiveFilters)
+            {
+                <MudItem xs="12" Class="d-flex justify-end">
+                    <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Filled.Clear" OnClick="@ResetFiltersAsync">
+                        ล้างตัวกรอง
+                    </MudButton>
+                </MudItem>
+            }
         </MudGrid>
     </MudPaper>
 

@@ -7,17 +7,16 @@ This file is automatically loaded into every agent session. Follow all conventio
 ## 1. Project Snapshot & Active Roadmap
 
 - **System:** Thailand Mutual Fund Analyzer, Tax-Shield Simulator & December Execution Tool (`.NET 10` Modular Monolith).
-- **Completed Baseline (Phase 01 — All Plans 01–06 Done):**
-  - Solution builds with **0 Warnings / 0 Errors** and passes **34/34 xUnit tests**.
-  - Delivered: LiteDB storage + `IMemoryCache`, Zero-Key resilient market feeds + Outlier Spike Filter, Quant & Tax-Shield Scoring Engine + Short-History Penalty Matrix, December Tranche Planner + Tax-Lot Vault, and 4 MudBlazor WASM pages over **gRPC-Web**.
-- **Next Active Work (Phase 02):**
-  - Read `docs/plan/phase02/phase02.md` (and `01`, `02`, `03` sub-plans) when continuing development: **All-Thailand Tax-Deductible Fund Explorer (`Thai ESG` & `RMF` only — ~400–450 active tax funds across all AMCs via SEC API 2-Stage Sync) & 2–4 Tax-Fund Head-to-Head Comparator**.
+- **Completed Baseline (Phase 01 & Phase 02 — All Plans Done):**
+  - Solution builds with **0 Warnings / 0 Errors** and passes **45/45 xUnit tests**.
+  - **Phase 01:** LiteDB storage + `IMemoryCache`, Zero-Key resilient market feeds + Outlier Spike Filter, Quant & Tax-Shield Scoring Engine + Short-History Penalty Matrix, December Tranche Planner + Tax-Lot Vault, and 4 MudBlazor WASM pages over **gRPC-Web**.
+  - **Phase 02:** All-Thailand Tax-Deductible Fund Explorer (`/explorer`, SEC Open Data v2 `/v2/fund/general-info/profiles` catalog sweep + On-Demand Deep Sync + live polling progress), 2–4 Fund Head-to-Head Comparison Engine (`TaxFundComparisonService`), and Comparator UI (`/compare`, Base-100 overlay + Tax Break-Even Floor, 4-dimension metric matrix, 5-year fee drag in THB, and Pairwise Correlation Matrix).
 
 ### Key Documentation Map (Relative to `source/`)
 - `docs/architecture/SYSTEM_SPEC.md` — Core architecture, data models, and mathematical formulas.
 - `docs/architecture/DATA_SOURCES.md` — Verified external APIs (SEC, BOT, Yahoo, Frankfurter, Nager) & key registration.
 - `docs/guides/USER_GUIDE.md` — End-user workflow and CSV import format.
-- `docs/plan/phase02/phase02.md` — **Active Phase 02 roadmap & specifications.**
+- `docs/plan/archive/phase02/phase02.md` — Completed Phase 02 historical plans (for reference only).
 - `docs/plan/archive/phase01/` — Completed Phase 01 historical plans (for reference only).
 
 ---
