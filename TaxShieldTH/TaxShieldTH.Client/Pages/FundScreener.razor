@@ -7,18 +7,18 @@
                        Subtitle="จัดอันดับกองทุน Thai ESG และ Foreign RMF ด้วยเกณฑ์ค่าธรรมเนียมรวม ความปลอดภัยเทียบเกราะภาษี และสัญญาณค่าเงิน USD/THB"
                        Icon="@Icons.Material.Filled.Leaderboard">
         <Actions>
-            <MudButton Variant="Variant.Outlined"
-                       Color="Color.Secondary"
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
                        StartIcon="@Icons.Material.Filled.TravelExplore"
                        Href="/explorer">
                 ค้นหาจาก ก.ล.ต. (Explorer)
             </MudButton>
-            <MudButton Variant="Variant.Filled"
+            <MudButton Variant="Variant.Outlined"
                        Color="Color.Primary"
                        StartIcon="@Icons.Material.Filled.AddCircleOutline"
                        Disabled="@_isLoading"
                        OnClick="@OpenQuickAddDialogAsync">
-                เพิ่มกองทุน (Quick Add)
+                + เพิ่มกองทุนเอง (Quick Add)
             </MudButton>
             <MudButton Variant="Variant.Outlined"
                        Color="Color.Primary"
@@ -45,7 +45,7 @@
         <EmptyContent>
             <div class="d-flex flex-wrap justify-center gap-2">
                 <MudButton Variant="Variant.Filled"
-                           Color="Color.Secondary"
+                           Color="Color.Primary"
                            StartIcon="@Icons.Material.Filled.TravelExplore"
                            Href="/explorer">
                     ค้นหาจาก ก.ล.ต. (Tax-Fund Explorer)
