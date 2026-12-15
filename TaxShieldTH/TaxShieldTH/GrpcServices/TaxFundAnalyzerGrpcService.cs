@@ -9,6 +9,7 @@ namespace TaxShieldTH.GrpcServices;
 
 public sealed class TaxFundAnalyzerGrpcService(
     ITaxFundCatalogRepository catalogRepository,
+    IFundMasterRepository fundMasterRepository,
     ISecFundApiClient secFundApiClient,
     IFundRankingOrchestrator rankingOrchestrator,
     ITaxFundComparisonService comparisonService,
@@ -145,6 +146,10 @@ public sealed class TaxFundAnalyzerGrpcService(
             take: request.Take <= 0 ? 50 : request.Take,
             ct: context.CancellationToken);
 
+        var activeFundCodes = (await fundMasterRepository.GetAllAsync(context.CancellationToken))
+            .Select(f => f.FundCode)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
         var resp = new SearchTaxFundCatalogResponse { TotalCount = totalCount };
         resp.Items.AddRange(items.Select(x => new TaxFundCatalogItemDto
         {
@@ -157,7 +162,7 @@ public sealed class TaxFundAnalyzerGrpcService(
             TaxType = x.TaxType.ToString(),
             AssetPolicy = x.AssetPolicy.ToString(),
             RegisDateIso = x.RegisDate?.ToString("yyyy-MM-dd") ?? string.Empty,
-            IsInActiveScreener = x.IsInActiveScreener,
+            IsInActiveScreener = activeFundCodes.Contains(x.FundCode),
             IsDeepSynced = x.IsDeepSynced
         }));
 

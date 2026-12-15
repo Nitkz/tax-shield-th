@@ -78,7 +78,9 @@ public static class TaxFundClassifier
             return TaxFundAssetPolicy.TechAndThematic;
         }
 
-        if (ContainsAny(combinedName, "S&P", "SP500", "NASDAQ", "NDQ", "USA", "US ", " US", "อเมริกา", "สหรัฐ"))
+        if (ContainsAny(combinedName, "S&P", "SP500", "NASDAQ", "NDQ", "อเมริกา", "สหรัฐ") ||
+            ContainsToken(combinedName, "USA") ||
+            ContainsToken(combinedName, "US"))
         {
             return TaxFundAssetPolicy.UsEquity;
         }
