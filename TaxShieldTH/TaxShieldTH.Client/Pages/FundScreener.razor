@@ -74,7 +74,15 @@
                         <MudText Typo="Typo.body2" Class="mud-text-secondary">@_fxSignal.SummaryTh</MudText>
                     </div>
                 </div>
-                <StatusSignalChip Label="@($"FX Strategy: {_fxSignal.RecommendedPolicy}")" Color="Color.Secondary" />
+                <div class="d-flex align-center gap-2 flex-wrap">
+                    @if (_allFunds.Count > 0)
+                    {
+                        <MudTooltip Text="คำนวณจากงบและฐานภาษีในหน้า Tax-Shield Simulator">
+                            <StatusSignalChip Label="@($"ฐานภาษีกันชน: {_allFunds[0].TaxCushionPct:0.00}%")" Color="Color.Primary" Variant="Variant.Outlined" />
+                        </MudTooltip>
+                    }
+                    <StatusSignalChip Label="@($"FX Strategy: {_fxSignal.RecommendedPolicy}")" Color="Color.Secondary" />
+                </div>
             </MudPaper>
         }
 

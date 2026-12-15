@@ -19,9 +19,11 @@ public partial class CushionSafetyBar : ComponentBase
         : Color.Error;
 
     protected string MarginLabel =>
-        SafetyMargin >= 0
-            ? $"ปลอดภัยกว่าเกราะ +{SafetyMargin:0.00}%"
-            : $"เกินเกราะภาษี {SafetyMargin:0.00}%";
+        SafetyMargin >= 10.0
+            ? $"ความเสี่ยงต่ำ (ปลอดภัย)"
+            : SafetyMargin >= 0.0
+                ? $"ความเสี่ยงปานกลาง"
+                : $"ความเสี่ยงสูง (เกินเกราะ)";
 
     protected string MarginCssClass =>
         SafetyMargin >= 10.0 ? "safety-bar__margin--safe"

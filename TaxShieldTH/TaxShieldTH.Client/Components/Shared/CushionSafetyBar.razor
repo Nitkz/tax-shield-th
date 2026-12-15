@@ -1,8 +1,7 @@
 <div class="safety-bar">
     <div class="safety-bar__labels">
-        <span class="safety-bar__mdd">MDD: -@MaxDrawdownPct.ToString("0.00")%</span>
-        <span class="safety-bar__cushion mud-text-secondary">เกราะภาษี: @TaxCushionPct.ToString("0.00")%</span>
+        <span class="safety-bar__mdd">ขาดทุนสูงสุด: -@MaxDrawdownPct.ToString("0.00")%</span>
+        <span class="safety-bar__margin @MarginCssClass">@MarginLabel</span>
     </div>
     <MudProgressLinear Value="@RatioPct" Color="@BarColor" Rounded="true" Size="Size.Medium" />
-    <span class="safety-bar__margin @MarginCssClass">@MarginLabel</span>
 </div>
