@@ -17,65 +17,197 @@
                         </div>
                     </div>
 
-                    <MudDivider />
+                    <MudTabs Rounded="true" ApplyEffectsToContainer="true" TabPanelsClass="pt-3 fund-dialog-panels">
+                        <MudTabPanel Text="ภาพรวม & คะแนน" Icon="@Icons.Material.Filled.Leaderboard">
+                            <div class="d-flex flex-column gap-3">
+                                <MudGrid Spacing="2">
+                                    <MudItem xs="6" sm="3">
+                                        <KpiStatCard Title="ผลตอบแทนเฉลี่ย 3Y"
+                                                     Value="@($"{_fund.AnnualizedReturn3Y:+0.00;-0.00;0.00}%")"
+                                                     Subtitle="ต่อปี (CAGR)"
+                                                     Icon="@Icons.Material.Filled.TrendingUp"
+                                                     AccentColor="Color.Success" />
+                                    </MudItem>
+                                    <MudItem xs="6" sm="3">
+                                        <KpiStatCard Title="ความผันผวน 3Y"
+                                                     Value="@($"{_fund.Volatility3Y:0.00}%")"
+                                                     Subtitle="@($"Sharpe {_fund.SharpeRatio3Y:0.00}")"
+                                                     Icon="@Icons.Material.Filled.ShowChart"
+                                                     AccentColor="Color.Info" />
+                                    </MudItem>
+                                    <MudItem xs="6" sm="3">
+                                        <KpiStatCard Title="Effective CAGR 5Y"
+                                                     Value="@($"{_fund.EffectiveCagr5Y:0.00}%")"
+                                                     Subtitle="รวมผลประโยชน์ภาษี"
+                                                     Icon="@Icons.Material.Filled.Shield"
+                                                     AccentColor="Color.Primary" />
+                                    </MudItem>
+                                    <MudItem xs="6" sm="3">
+                                        <KpiStatCard Title="ค่าธรรมเนียมรวม"
+                                                     Value="@($"{_fund.TotalFeeDragPct:0.00}%")"
+                                                     Subtitle="@($"ไทย {_fund.TerPct:0.00}% + แม่ {_fund.MasterFundTerPct:0.00}%")"
+                                                     Icon="@Icons.Material.Filled.ReceiptLong"
+                                                     AccentColor="Color.Secondary" />
+                                    </MudItem>
+                                </MudGrid>
 
-                    <MudText Typo="Typo.subtitle2">ที่มาของคะแนน (Score Breakdown)</MudText>
-                    <ScoreBreakdownPanel IsThaiEsg="@_fund.IsThaiEsg"
-                                         FeeScore="@_fund.FeeScore"
-                                         SafetyOrEfficiencyScore="@_fund.SafetyOrEfficiencyScore"
-                                         RiskOrFxBonusScore="@_fund.RiskOrFxBonusScore"
-                                         RationaleSummary="@_fund.RationaleSummary" />
+                                <MudText Typo="Typo.subtitle2">ที่มาของคะแนน (Score Breakdown)</MudText>
+                                <ScoreBreakdownPanel IsThaiEsg="@_fund.IsThaiEsg"
+                                                     FeeScore="@_fund.FeeScore"
+                                                     SafetyOrEfficiencyScore="@_fund.SafetyOrEfficiencyScore"
+                                                     RiskOrFxBonusScore="@_fund.RiskOrFxBonusScore"
+                                                     RationaleSummary="@_fund.RationaleSummary" />
 
-                    <CushionSafetyBar MaxDrawdownPct="@_fund.MaxDrawdown3Y" TaxCushionPct="@_fund.TaxCushionPct" />
+                                <CushionSafetyBar MaxDrawdownPct="@_fund.MaxDrawdown3Y" TaxCushionPct="@_fund.TaxCushionPct" />
 
-                    @if (_navSeries.Count > 0)
-                    {
-                        <MudText Typo="Typo.subtitle2" Class="mt-2">แนวโน้มราคา NAV ย้อนหลัง (@_fund.DataDaysCount วันทำการ)</MudText>
-                        <div class="fund-dialog__chart-box">
-                            <MudChart T="double"
-                                      ChartType="ChartType.Line"
-                                      ChartSeries="@_navSeries"
-                                      ChartLabels="@_navLabels"
-                                      Width="100%"
-                                      Height="230px" />
-                        </div>
-                    }
+                                @if (_navSeries.Count > 0)
+                                {
+                                    <MudText Typo="Typo.subtitle2" Class="mt-1">แนวโน้มราคา NAV ย้อนหลัง (@_fund.DataDaysCount วันทำการ)</MudText>
+                                    <div class="fund-dialog__chart-box">
+                                        <MudChart T="double"
+                                                  ChartType="ChartType.Line"
+                                                  ChartSeries="@_navSeries"
+                                                  ChartLabels="@_navLabels"
+                                                  Width="100%"
+                                                  Height="200px" />
+                                    </div>
+                                }
+                            </div>
+                        </MudTabPanel>
 
-                    <MudDivider />
+                        <MudTabPanel Text="นโยบาย & หนังสือชี้ชวน" Icon="@Icons.Material.Filled.MenuBook">
+                            <div class="d-flex flex-column gap-3">
+                                <MudSimpleTable Dense="true" Bordered="true">
+                                    <tbody>
+                                        <tr>
+                                            <td style="width:200px"><strong>รหัสโครงการ ก.ล.ต.</strong></td>
+                                            <td>@(string.IsNullOrWhiteSpace(_detail?.SecProjId) ? "-" : _detail.SecProjId)</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>นโยบายสินทรัพย์</strong></td>
+                                            <td>@(string.IsNullOrWhiteSpace(_detail?.PolicyDesc) ? "-" : _detail.PolicyDesc)</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>รายละเอียดนโยบายลงทุน</strong></td>
+                                            <td>
+                                                <div style="max-height: 380px; overflow-y: auto; white-space: pre-line; line-height: 1.65; padding-right: 4px;">
+                                                    @(string.IsNullOrWhiteSpace(_detail?.InvestmentPolicyDesc) ? (string.IsNullOrWhiteSpace(_detail?.PolicyDesc) ? "ก.ล.ต. ไม่ได้ระบุคำอธิบายเพิ่มเติมสำหรับกองทุนนี้" : _detail.PolicyDesc) : _detail.InvestmentPolicyDesc)
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>สไตล์การบริหาร</strong></td>
+                                            <td>@(string.IsNullOrWhiteSpace(_detail?.ManagementStyle) ? "-" : _detail.ManagementStyle)</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>กองทุนหลักต่างประเทศ</strong></td>
+                                            <td>
+                                                @(string.IsNullOrWhiteSpace(_detail?.FeederMasterFundName) ? "-" : _detail.FeederMasterFundName)
+                                                @if (!string.IsNullOrWhiteSpace(_detail?.FeederCountry))
+                                                {
+                                                    <span> (@_detail.FeederCountry)</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>นโยบายค่าเงิน (SEC)</strong></td>
+                                            <td>@(string.IsNullOrWhiteSpace(_detail?.FxPolicyDesc) ? _fund.FxPolicy : _detail.FxPolicyDesc)</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>เวลา Cutoff &amp; จัดสรร</strong></td>
+                                            <td>ปิดรับคำสั่ง @_fund.CutoffTimeIso น. (จัดสรร T+@_fund.SettlementDays)</td>
+                                        </tr>
+                                    </tbody>
+                                </MudSimpleTable>
 
-                    <MudText Typo="Typo.subtitle2">ปรับปรุงค่าธรรมเนียมกองทุนหลัก / วันปิดรับคำสั่งปลายปี (Local Override)</MudText>
-                    <MudGrid Spacing="2">
-                        <MudItem xs="12" sm="4">
-                            <MudNumericField T="double"
-                                             Label="Master Fund TER (% ต่อปี)"
-                                             @bind-Value="_editMasterTerPct"
-                                             Min="0"
-                                             Max="5"
-                                             Step="0.01"
-                                             Format="0.00"
-                                             Variant="Variant.Outlined"
-                                             Margin="Margin.Dense"
-                                             HelperText="@($"รวม = {(_fund.TerPct + _editMasterTerPct):0.00}%")" />
-                        </MudItem>
-                        <MudItem xs="12" sm="4">
-                            <MudTextField T="string"
-                                          Label="วัน Cutoff สุดท้าย (YYYY-MM-DD)"
-                                          @bind-Value="_editCutoffDateIso"
-                                          Clearable="true"
-                                          Variant="Variant.Outlined"
-                                          Margin="Margin.Dense"
-                                          HelperText="Priority 1: วันปิดรับเฉพาะกิจ" />
-                        </MudItem>
-                        <MudItem xs="12" sm="4">
-                            <MudTextField T="string"
-                                          Label="เวลา Cutoff พิเศษ (HH:mm)"
-                                          @bind-Value="_editCutoffTimeIso"
-                                          Clearable="true"
-                                          Variant="Variant.Outlined"
-                                          Margin="Margin.Dense"
-                                          HelperText="Priority 2: เช่น 14:00 (ปกติ 15:30)" />
-                        </MudItem>
-                    </MudGrid>
+                                <div class="d-flex justify-end flex-wrap gap-2">
+                                    @{
+                                        var pdfUrl = !string.IsNullOrWhiteSpace(_detail?.FactsheetPdfUrl)
+                                            ? _detail.FactsheetPdfUrl
+                                            : !string.IsNullOrWhiteSpace(_detail?.SecProjId)
+                                                ? $"https://secdocumentstorage.blob.core.windows.net/fundfactsheet/{Uri.EscapeDataString(_detail.SecProjId)}.pdf"
+                                                : string.Empty;
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(pdfUrl))
+                                    {
+                                        <MudButton Variant="Variant.Filled"
+                                                   Color="Color.Primary"
+                                                   StartIcon="@Icons.Material.Filled.PictureAsPdf"
+                                                   Href="@pdfUrl"
+                                                   Target="_blank">
+                                            เปิด PDF หนังสือชี้ชวน (SEC)
+                                        </MudButton>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(_detail?.AmcFactsheetUrl))
+                                    {
+                                        <MudButton Variant="Variant.Outlined"
+                                                   Color="Color.Primary"
+                                                   StartIcon="@Icons.Material.Filled.OpenInNew"
+                                                   Href="@_detail.AmcFactsheetUrl"
+                                                   Target="_blank">
+                                            เปิด Factsheet เว็บ บลจ.
+                                        </MudButton>
+                                    }
+                                    <MudButton Variant="Variant.Outlined"
+                                               Color="Color.Secondary"
+                                               StartIcon="@Icons.Material.Filled.OpenInNew"
+                                               Href="@($"https://www.finnomena.com/fund/{Uri.EscapeDataString(_fund.FundCode)}")"
+                                               Target="_blank">
+                                        ดูข้อมูลบน Finnomena
+                                    </MudButton>
+                                </div>
+                            </div>
+                        </MudTabPanel>
+
+                        <MudTabPanel Text="ปรับค่า Override" Icon="@Icons.Material.Filled.Tune">
+                            <div class="d-flex flex-column gap-3">
+                                <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true">
+                                    ช่องเหล่านี้เป็นทางเลือกเสริม — ใช้เฉพาะเมื่อต้องการใส่ค่าธรรมเนียมกองทุนหลักต่างประเทศ หรือวัน/เวลา Cutoff เฉพาะกิจปลายปี
+                                </MudAlert>
+                                <MudGrid Spacing="2">
+                                    <MudItem xs="12" sm="4">
+                                        <MudNumericField T="double"
+                                                         Label="Master Fund TER (% ต่อปี)"
+                                                         @bind-Value="_editMasterTerPct"
+                                                         Min="0"
+                                                         Max="5"
+                                                         Step="0.01"
+                                                         Format="0.00"
+                                                         Variant="Variant.Outlined"
+                                                         Margin="Margin.Dense"
+                                                         HelperText="@($"รวม = {(_fund.TerPct + _editMasterTerPct):0.00}%")" />
+                                    </MudItem>
+                                    <MudItem xs="12" sm="4">
+                                        <MudTextField T="string"
+                                                      Label="วัน Cutoff สุดท้าย (YYYY-MM-DD)"
+                                                      @bind-Value="_editCutoffDateIso"
+                                                      Clearable="true"
+                                                      Variant="Variant.Outlined"
+                                                      Margin="Margin.Dense"
+                                                      HelperText="Priority 1: วันปิดรับเฉพาะกิจ" />
+                                    </MudItem>
+                                    <MudItem xs="12" sm="4">
+                                        <MudTextField T="string"
+                                                      Label="เวลา Cutoff พิเศษ (HH:mm)"
+                                                      @bind-Value="_editCutoffTimeIso"
+                                                      Clearable="true"
+                                                      Variant="Variant.Outlined"
+                                                      Margin="Margin.Dense"
+                                                      HelperText="Priority 2: เช่น 14:00 (ปกติ 15:30)" />
+                                    </MudItem>
+                                </MudGrid>
+                                <div class="d-flex justify-end mt-2">
+                                    <MudButton Variant="Variant.Filled"
+                                               Color="Color.Primary"
+                                               StartIcon="@Icons.Material.Filled.Save"
+                                               OnClick="@SaveOverridesAsync"
+                                               Disabled="@(_isSaving || _fund is null)">
+                                        บันทึก Override &amp; คำนวณคะแนนใหม่
+                                    </MudButton>
+                                </div>
+                            </div>
+                        </MudTabPanel>
+                    </MudTabs>
                 </div>
             }
         </AsyncStateContainer>
@@ -85,9 +217,6 @@
             ลบกองทุนนี้
         </MudButton>
         <MudSpacer />
-        <MudButton Variant="Variant.Text" OnClick="@Close">ปิดหน้าต่าง</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Save" OnClick="@SaveOverridesAsync" Disabled="@(_isSaving || _fund is null)">
-            บันทึก Override & คำนวณคะแนนใหม่
-        </MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Default" OnClick="@Close">ปิดหน้าต่าง</MudButton>
     </DialogActions>
 </MudDialog>

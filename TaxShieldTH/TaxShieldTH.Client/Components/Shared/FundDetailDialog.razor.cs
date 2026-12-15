@@ -12,6 +12,7 @@ public partial class FundDetailDialog : ComponentBase
 
     [Parameter, EditorRequired] public string FundCode { get; set; } = string.Empty;
 
+    private FundDetailResponse? _detail;
     private FundRankedItemDto? _fund;
     private List<ChartSeries<double>> _navSeries = [];
     private string[] _navLabels = [];
@@ -34,6 +35,7 @@ public partial class FundDetailDialog : ComponentBase
         try
         {
             var resp = await ScreenerClient.GetFundDetailAsync(new GetFundDetailRequest { FundCode = FundCode });
+            _detail = resp;
             _fund = resp.Fund;
             _editMasterTerPct = _fund.MasterFundTerPct;
             _editCutoffDateIso = _fund.LastTaxOrderDateOverrideIso;

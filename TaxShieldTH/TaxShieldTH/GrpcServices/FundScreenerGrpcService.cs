@@ -65,7 +65,16 @@ public sealed class FundScreenerGrpcService(
 
         var resp = new FundDetailResponse
         {
-            Fund = MapRankedItem(fund, score)
+            Fund = MapRankedItem(fund, score),
+            SecProjId = fund.SecProjId ?? string.Empty,
+            PolicyDesc = fund.PolicyDesc ?? string.Empty,
+            InvestmentPolicyDesc = fund.InvestmentPolicyDesc ?? string.Empty,
+            ManagementStyle = fund.ManagementStyle ?? string.Empty,
+            FeederMasterFundName = fund.FeederMasterFundName ?? string.Empty,
+            FeederCountry = fund.FeederCountry ?? string.Empty,
+            FxPolicyDesc = fund.FxPolicyDesc ?? string.Empty,
+            FactsheetPdfUrl = fund.FactsheetPdfUrl ?? string.Empty,
+            AmcFactsheetUrl = fund.AmcFactsheetUrl ?? string.Empty
         };
 
         // Sample up to ~36 points evenly across history for clean chart rendering

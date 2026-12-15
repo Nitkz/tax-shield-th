@@ -26,6 +26,13 @@ public sealed record FundMaster
     [Range(0, 10)] public decimal FrontEndFeeActualPct { get; init; }
     [Range(0, 10)] public decimal SwitchingOutFeeActualPct { get; init; }
     public string? FeederMasterFundName { get; init; }
+    public string? FeederCountry { get; init; }
+    public string? PolicyDesc { get; init; }
+    public string? InvestmentPolicyDesc { get; init; }
+    public string? ManagementStyle { get; init; }
+    public string? FxPolicyDesc { get; init; }
+    public string? FactsheetPdfUrl { get; init; }
+    public string? AmcFactsheetUrl { get; init; }
 
     [JsonIgnore] public TimeOnly EffectiveCutoffTime => CutoffTimeOverride ?? CutoffTime;
     [JsonIgnore] public decimal TotalFeeDragPct => TerPct + MasterFundTerPct;

@@ -42,3 +42,9 @@
     padding: 0.5rem 0;
     overflow-x: auto;
 }
+
+.fund-dialog ::deep .fund-dialog-panels {
+    height: min(670px, 75vh);
+    overflow-y: auto;
+    padding-right: 0.25rem;
+}

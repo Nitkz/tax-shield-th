@@ -109,7 +109,13 @@ public sealed partial class SecFundApiClient
                 FundNameTh = string.IsNullOrWhiteSpace(existingFund.FundNameTh) && catalogItem is not null ? catalogItem.FundNameTh : existingFund.FundNameTh,
                 AmcName = string.IsNullOrWhiteSpace(existingFund.AmcName) && catalogItem is not null ? catalogItem.AmcNameTh : existingFund.AmcName,
                 TaxType = catalogItem?.TaxType ?? (existingFund.IsThaiEsg ? TaxFundType.ThaiESG : TaxFundType.RMF),
-                AssetPolicy = catalogItem?.AssetPolicy ?? existingFund.AssetPolicy
+                AssetPolicy = catalogItem?.AssetPolicy ?? existingFund.AssetPolicy,
+                PolicyDesc = existingFund.PolicyDesc ?? catalogItem?.PolicyDesc,
+                InvestmentPolicyDesc = existingFund.InvestmentPolicyDesc ?? catalogItem?.InvestmentPolicyDesc,
+                ManagementStyle = existingFund.ManagementStyle ?? catalogItem?.ManagementStyle,
+                FeederMasterFundName = existingFund.FeederMasterFundName ?? catalogItem?.FeederMasterFundName,
+                FeederCountry = existingFund.FeederCountry ?? catalogItem?.FeederCountry,
+                FxPolicyDesc = existingFund.FxPolicyDesc ?? catalogItem?.FxPolicyDesc
             };
         }
         else if (catalogItem is not null)
@@ -125,7 +131,13 @@ public sealed partial class SecFundApiClient
                 TaxType = catalogItem.TaxType,
                 AssetPolicy = catalogItem.AssetPolicy,
                 FxPolicy = catalogItem.TaxType == TaxFundType.ThaiESG ? FxPolicyType.None : FxPolicyType.Hedged,
-                HolidayCountries = TaxFundClassifier.ToHolidayCountries(catalogItem.AssetPolicy)
+                HolidayCountries = TaxFundClassifier.ToHolidayCountries(catalogItem.AssetPolicy),
+                PolicyDesc = catalogItem.PolicyDesc,
+                InvestmentPolicyDesc = catalogItem.InvestmentPolicyDesc,
+                ManagementStyle = catalogItem.ManagementStyle,
+                FeederMasterFundName = catalogItem.FeederMasterFundName,
+                FeederCountry = catalogItem.FeederCountry,
+                FxPolicyDesc = catalogItem.FxPolicyDesc
             };
         }
         else
@@ -353,7 +365,13 @@ public sealed partial class SecFundApiClient
                 RegisDate = regisDate,
                 IsInActiveScreener = prev?.IsInActiveScreener ?? false,
                 IsDeepSynced = prev?.IsDeepSynced ?? false,
-                LastDeepSyncedAt = prev?.LastDeepSyncedAt
+                LastDeepSyncedAt = prev?.LastDeepSyncedAt,
+                PolicyDesc = NullIfEmpty(SecJsonHelpers.TryReadString(elem, "policy_desc")) ?? prev?.PolicyDesc,
+                InvestmentPolicyDesc = NullIfEmpty(SecJsonHelpers.TryReadString(elem, "investment_policy_desc")) ?? prev?.InvestmentPolicyDesc,
+                ManagementStyle = NullIfEmpty(SecJsonHelpers.TryReadString(elem, "management_style")) ?? prev?.ManagementStyle,
+                FeederMasterFundName = NullIfEmpty(SecJsonHelpers.TryReadString(elem, "feederfund_master_fund")) ?? prev?.FeederMasterFundName,
+                FeederCountry = NullIfEmpty(SecJsonHelpers.TryReadString(elem, "feederfund_country")) ?? prev?.FeederCountry,
+                FxPolicyDesc = NullIfEmpty(SecJsonHelpers.TryReadString(elem, "exchange_rate_protection_policy")) ?? prev?.FxPolicyDesc
             };
         }
     }

@@ -17,4 +17,10 @@ public sealed record TaxFundCatalogItem
     public bool IsInActiveScreener { get; init; }
     public bool IsDeepSynced { get; init; }
     public DateTimeOffset? LastDeepSyncedAt { get; init; }
+    public string? PolicyDesc { get; init; }
+    public string? InvestmentPolicyDesc { get; init; }
+    public string? ManagementStyle { get; init; }
+    public string? FeederMasterFundName { get; init; }
+    public string? FeederCountry { get; init; }
+    public string? FxPolicyDesc { get; init; }
 }

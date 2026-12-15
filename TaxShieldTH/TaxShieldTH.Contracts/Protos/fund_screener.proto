@@ -75,6 +75,15 @@ message NavPointDto {
 message FundDetailResponse {
   FundRankedItemDto fund = 1;
   repeated NavPointDto sampled_nav_history = 2;
+  string sec_proj_id = 3;
+  string policy_desc = 4;
+  string investment_policy_desc = 5;
+  string management_style = 6;
+  string feeder_master_fund_name = 7;
+  string feeder_country = 8;
+  string fx_policy_desc = 9;
+  string factsheet_pdf_url = 10;
+  string amc_factsheet_url = 11;
 }
 
 message UpdateFundOverridesRequest {
