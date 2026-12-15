@@ -12,7 +12,8 @@ public sealed class TaxFundAnalyzerGrpcService(
     ISecFundApiClient secFundApiClient,
     IFundRankingOrchestrator rankingOrchestrator,
     ITaxFundComparisonService comparisonService,
-    TaxShieldTH.Services.CatalogSyncCoordinator catalogSyncCoordinator) : TaxFundAnalyzerGrpc.TaxFundAnalyzerGrpcBase
+    TaxShieldTH.Services.CatalogSyncCoordinator catalogSyncCoordinator,
+    TaxShieldTH.Services.CompareCoordinator compareCoordinator) : TaxFundAnalyzerGrpc.TaxFundAnalyzerGrpcBase
 {
     public override async Task<TaxCatalogStatusResponse> GetTaxCatalogStatus(
         GetTaxCatalogStatusRequest request,
@@ -229,6 +230,62 @@ public sealed class TaxFundAnalyzerGrpcService(
             : ComparisonTimeframe.Y1;
 
         var result = await comparisonService.CompareAsync(resolvedCodes, timeframe, ct: context.CancellationToken);
+        return MapComparisonResult(result);
+    }
+
+    public override Task<CompareSyncProgressDto> StartCompareTaxFunds(
+        CompareTaxFundsRequest request,
+        ServerCallContext context)
+    {
+        if (request.FundCodesOrProjIds.Count < 2)
+        {
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "ต้องเลือกกองทุนอย่างน้อย 2 กองทุนเพื่อเปรียบเทียบ"));
+        }
+
+        var timeframe = Enum.TryParse<ComparisonTimeframe>(request.Timeframe, ignoreCase: true, out var tf)
+            ? tf
+            : ComparisonTimeframe.Y1;
+
+        var progress = compareCoordinator.StartCompare(request.FundCodesOrProjIds, timeframe);
+        return Task.FromResult(MapCompareProgress(progress));
+    }
+
+    public override Task<CompareSyncProgressDto> GetCompareTaxFundsProgress(
+        GetCompareProgressRequest request,
+        ServerCallContext context)
+    {
+        var progress = compareCoordinator.GetProgress(request.JobId);
+        if (progress is null)
+        {
+            throw new RpcException(new Status(StatusCode.NotFound, "ไม่พบงานเปรียบเทียบที่ระบุ"));
+        }
+
+        return Task.FromResult(MapCompareProgress(progress));
+    }
+
+    private static CompareSyncProgressDto MapCompareProgress(CompareSyncProgress progress)
+    {
+        var dto = new CompareSyncProgressDto
+        {
+            JobId = progress.JobId,
+            CurrentStep = progress.CurrentStep,
+            TotalSteps = progress.TotalSteps,
+            CurrentFundCode = progress.CurrentFundCode,
+            IsCompleted = progress.IsCompleted,
+            Succeeded = progress.Succeeded,
+            Message = progress.Message
+        };
+
+        if (progress.Result is not null)
+        {
+            dto.Result = MapComparisonResult(progress.Result);
+        }
+
+        return dto;
+    }
+
+    private static CompareTaxFundsResponse MapComparisonResult(TaxFundComparisonResult result)
+    {
 
         var resp = new CompareTaxFundsResponse
         {

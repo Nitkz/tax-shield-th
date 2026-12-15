@@ -86,4 +86,15 @@ public partial class FundScreener : ComponentBase
             await LoadScreenerAsync();
         }
     }
+
+    protected async Task OpenCsvImportDialogAsync()
+    {
+        var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true };
+        var dialogRef = await DialogService.ShowAsync<DataSyncImportDialog>("นำเข้าข้อมูล NAV (CSV)", options);
+        var result = await dialogRef.Result;
+        if (result is { Canceled: false })
+        {
+            await LoadScreenerAsync();
+        }
+    }
 }

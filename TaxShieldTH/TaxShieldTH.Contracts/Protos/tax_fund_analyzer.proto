@@ -13,6 +13,8 @@ service TaxFundAnalyzerGrpc {
   rpc SearchTaxFundCatalog (SearchTaxFundCatalogRequest) returns (SearchTaxFundCatalogResponse);
   rpc AddFundToActiveScreener (AddFundToActiveScreenerRequest) returns (AddFundToActiveScreenerResponse);
   rpc CompareTaxFunds (CompareTaxFundsRequest) returns (CompareTaxFundsResponse);
+  rpc StartCompareTaxFunds (CompareTaxFundsRequest) returns (CompareSyncProgressDto);
+  rpc GetCompareTaxFundsProgress (GetCompareProgressRequest) returns (CompareSyncProgressDto);
 }
 
 message GetTaxCatalogStatusRequest {}
@@ -151,4 +153,19 @@ message CompareTaxFundsResponse {
   map<string, string> winner_by_metric = 7;
   repeated PairwiseCorrelationEntryDto correlations = 8;
   repeated string warnings = 9;
+}
+
+message GetCompareProgressRequest {
+  string job_id = 1;
+}
+
+message CompareSyncProgressDto {
+  string job_id = 1;
+  int32 current_step = 2;
+  int32 total_steps = 3;
+  string current_fund_code = 4;
+  bool is_completed = 5;
+  bool succeeded = 6;
+  string message = 7;
+  CompareTaxFundsResponse result = 8;
 }

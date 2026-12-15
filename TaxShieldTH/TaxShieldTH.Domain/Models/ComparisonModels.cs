@@ -66,3 +66,13 @@ public sealed record TaxFundComparisonResult(
     IReadOnlyDictionary<string, string> WinnerByMetric,
     IReadOnlyList<PairwiseCorrelationEntry> Correlations,
     IReadOnlyList<string> Warnings);
+
+public sealed record CompareSyncProgress(
+    string JobId,
+    int CurrentStep,
+    int TotalSteps,
+    string CurrentFundCode,
+    bool IsCompleted,
+    bool Succeeded,
+    string Message,
+    TaxFundComparisonResult? Result = null);

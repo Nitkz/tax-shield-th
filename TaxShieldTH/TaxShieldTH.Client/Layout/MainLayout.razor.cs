@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
-using TaxShieldTH.Client.Components.Shared;
 using TaxShieldTH.Contracts.Grpc;
 
 namespace TaxShieldTH.Client.Layout;
@@ -11,7 +10,6 @@ public partial class MainLayout : LayoutComponentBase, IDisposable
 
     [Inject] private SystemStatusGrpc.SystemStatusGrpcClient StatusClient { get; set; } = default!;
     [Inject] private DataSyncGrpc.DataSyncGrpcClient DataSyncClient { get; set; } = default!;
-    [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
 
     private readonly MudTheme _theme = TaxShieldTheme.Create();
@@ -98,13 +96,6 @@ public partial class MainLayout : LayoutComponentBase, IDisposable
         {
             // Normal disposal cancellation
         }
-    }
-
-    protected async Task OpenDataSettingsDialogAsync()
-    {
-        var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true };
-        var dialogRef = await DialogService.ShowAsync<DataSyncImportDialog>("นำเข้าข้อมูล NAV (CSV)", options);
-        await dialogRef.Result;
     }
 
     public void Dispose()

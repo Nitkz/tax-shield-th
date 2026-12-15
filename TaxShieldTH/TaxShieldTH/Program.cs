@@ -14,6 +14,7 @@ builder.Services.AddDataCollectorServices(builder.Configuration);
 builder.Services.AddTaxShieldScoringServices();
 builder.Services.AddTaxShieldExecutionServices();
 builder.Services.AddSingleton<TaxShieldTH.Services.CatalogSyncCoordinator>();
+builder.Services.AddSingleton<TaxShieldTH.Services.CompareCoordinator>();
 
 // gRPC, MudBlazor & Blazor Interactive WebAssembly
 builder.Services.AddGrpc();

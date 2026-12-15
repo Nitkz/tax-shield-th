@@ -27,9 +27,15 @@ public partial class TaxFundComparator : ComponentBase
     private bool _isLoading;
     private string? _errorMessage;
     private string? _sendingFundCode;
+    private CompareSyncProgressDto? _compareProgress;
     private CompareTaxFundsResponse? _result;
     private List<ChartSeries<double>> _chartSeries = [];
     private string[] _chartLabels = [];
+
+    protected double CompareProgressPct =>
+        _compareProgress is { TotalSteps: > 0 }
+            ? Math.Clamp((_compareProgress.CurrentStep * 100.0) / _compareProgress.TotalSteps, 0.0, 100.0)
+            : 0.0;
 
     protected override async Task OnInitializedAsync()
     {
@@ -69,13 +75,37 @@ public partial class TaxFundComparator : ComponentBase
 
         _isLoading = true;
         _errorMessage = null;
+        _compareProgress = null;
+        StateHasChanged();
+
         try
         {
             var req = new CompareTaxFundsRequest { Timeframe = _timeframe };
             req.FundCodesOrProjIds.AddRange(SelectionState.Selected.Select(x => x.ProjIdOrCode));
 
-            _result = await AnalyzerClient.CompareTaxFundsAsync(req);
-            BuildChartData(_result);
+            _compareProgress = await AnalyzerClient.StartCompareTaxFundsAsync(req);
+            StateHasChanged();
+
+            while (_compareProgress is not null && !_compareProgress.IsCompleted)
+            {
+                await Task.Delay(350);
+                _compareProgress = await AnalyzerClient.GetCompareTaxFundsProgressAsync(new GetCompareProgressRequest
+                {
+                    JobId = _compareProgress.JobId
+                });
+                StateHasChanged();
+            }
+
+            if (_compareProgress is { Succeeded: false })
+            {
+                _errorMessage = _compareProgress.Message;
+                _result = null;
+            }
+            else if (_compareProgress?.Result is not null)
+            {
+                _result = _compareProgress.Result;
+                BuildChartData(_result);
+            }
         }
         catch (Exception ex)
         {
@@ -84,6 +114,7 @@ public partial class TaxFundComparator : ComponentBase
         finally
         {
             _isLoading = false;
+            _compareProgress = null;
         }
     }
 

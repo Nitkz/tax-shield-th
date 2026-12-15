@@ -73,10 +73,44 @@
             </MudButton>
         </MudPaper>
     }
+    else if (_isLoading)
+    {
+        <MudPaper Elevation="2" Class="pa-5 mb-4">
+            <div class="d-flex align-center justify-space-between flex-wrap gap-2 mb-2">
+                <div class="d-flex align-center gap-2">
+                    <MudProgressCircular Color="Color.Primary" Size="Size.Small" Indeterminate="true" />
+                    <MudText Typo="Typo.subtitle1"><strong>กำลังซิงก์ข้อมูลและคำนวณเปรียบเทียบกองทุน</strong></MudText>
+                </div>
+                @if (_compareProgress is not null && _compareProgress.TotalSteps > 0)
+                {
+                    <div class="d-flex gap-2 flex-wrap">
+                        <MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Outlined">
+                            ขั้นตอน @_compareProgress.CurrentStep / @_compareProgress.TotalSteps
+                        </MudChip>
+                        @if (!string.IsNullOrWhiteSpace(_compareProgress.CurrentFundCode))
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Filled">
+                                @_compareProgress.CurrentFundCode
+                            </MudChip>
+                        }
+                    </div>
+                }
+            </div>
+            <MudProgressLinear Color="Color.Primary"
+                               Indeterminate="@(_compareProgress is null || _compareProgress.TotalSteps <= 0)"
+                               Value="@CompareProgressPct"
+                               Rounded="true"
+                               Size="Size.Medium"
+                               Class="mb-2" />
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                @(_compareProgress?.Message ?? "กำลังเตรียมข้อมูลเปรียบเทียบ...")
+            </MudText>
+        </MudPaper>
+    }
     else
     {
         <div>
-        <AsyncStateContainer IsLoading="@_isLoading"
+        <AsyncStateContainer IsLoading="false"
                              ErrorMessage="@_errorMessage"
                              IsEmpty="@(_result is null || _result.FundRows.Count == 0)"
                              EmptyMessage="ไม่สามารถคำนวณข้อมูลเปรียบเทียบได้"
