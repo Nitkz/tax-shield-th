@@ -6,6 +6,8 @@ package taxshield.v1;
 
 service DataSyncGrpc {
   rpc SyncAllData (SyncAllDataRequest) returns (SyncAllDataResponse);
+  rpc StartSyncAllData (SyncAllDataRequest) returns (MarketSyncProgressDto);
+  rpc GetSyncAllDataProgress (GetApiKeyStatusRequest) returns (MarketSyncProgressDto);
   rpc ImportNavCsv (ImportNavCsvRequest) returns (ImportNavCsvResponse);
   rpc GetApiKeyStatus (GetApiKeyStatusRequest) returns (ApiKeyStatusResponse);
   rpc SaveApiKeys (SaveApiKeysRequest) returns (ApiKeyStatusResponse);
@@ -30,6 +32,18 @@ message SyncAllDataResponse {
   int32 total_records_upserted = 3;
   repeated SyncItemDto items = 4;
   repeated string warnings = 5;
+}
+
+message MarketSyncProgressDto {
+  int32 current_step = 1;
+  int32 total_steps = 2;
+  string current_target = 3;
+  bool is_completed = 4;
+  bool succeeded = 5;
+  string active_mode = 6;
+  int32 total_records_upserted = 7;
+  string message = 8;
+  repeated string warnings = 9;
 }
 
 message ImportNavCsvRequest {

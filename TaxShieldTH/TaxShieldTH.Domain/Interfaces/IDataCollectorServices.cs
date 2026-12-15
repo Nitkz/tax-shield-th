@@ -80,4 +80,10 @@ public interface IDataSyncOrchestrator
         bool forceRefresh = false,
         DateOnly? asOfDate = null,
         CancellationToken ct = default);
+
+    Task<DataSyncReport> SyncAllAsync(
+        bool forceRefresh,
+        DateOnly? asOfDate,
+        IProgress<MarketSyncProgress>? progress,
+        CancellationToken ct = default);
 }

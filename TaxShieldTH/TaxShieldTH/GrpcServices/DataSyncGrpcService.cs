@@ -18,7 +18,8 @@ public sealed class DataSyncGrpcService(
     IFundRankingOrchestrator fundRankingOrchestrator,
     IOptions<DataSourcesOptions> dataSourcesOptions,
     IWebHostEnvironment hostEnvironment,
-    IHttpClientFactory httpClientFactory) : DataSyncGrpc.DataSyncGrpcBase
+    IHttpClientFactory httpClientFactory,
+    TaxShieldTH.Services.MarketSyncCoordinator marketSyncCoordinator) : DataSyncGrpc.DataSyncGrpcBase
 {
     public override async Task<SyncAllDataResponse> SyncAllData(
         SyncAllDataRequest request,
@@ -46,6 +47,39 @@ public sealed class DataSyncGrpcService(
 
         resp.Warnings.AddRange(report.Warnings);
         return resp;
+    }
+
+    public override Task<MarketSyncProgressDto> StartSyncAllData(
+        SyncAllDataRequest request,
+        ServerCallContext context)
+    {
+        var p = marketSyncCoordinator.StartIfNotRunning(request.ForceRefresh);
+        return Task.FromResult(MapMarketProgress(p));
+    }
+
+    public override Task<MarketSyncProgressDto> GetSyncAllDataProgress(
+        GetApiKeyStatusRequest request,
+        ServerCallContext context)
+    {
+        var p = marketSyncCoordinator.GetSnapshot();
+        return Task.FromResult(MapMarketProgress(p));
+    }
+
+    private static MarketSyncProgressDto MapMarketProgress(TaxShieldTH.Domain.Models.MarketSyncProgress p)
+    {
+        var dto = new MarketSyncProgressDto
+        {
+            CurrentStep = p.CurrentStep,
+            TotalSteps = p.TotalSteps,
+            CurrentTarget = p.CurrentTarget,
+            IsCompleted = p.IsCompleted,
+            Succeeded = p.Succeeded,
+            ActiveMode = p.ActiveMode,
+            TotalRecordsUpserted = p.TotalRecordsUpserted,
+            Message = p.Message
+        };
+        dto.Warnings.AddRange(p.Warnings);
+        return dto;
     }
 
     public override async Task<ImportNavCsvResponse> ImportNavCsv(

@@ -80,13 +80,19 @@
 
         <MudPaper Elevation="1" Class="screener-tabs-card">
             <MudTabs Rounded="true" ApplyEffectsToContainer="true" TabPanelsClass="pt-3">
-                <MudTabPanel Text="@($"Thai ESG ({ThaiEsgFunds.Count})")" Icon="@Icons.Material.Filled.Spa">
-                    <FundComparisonTable Funds="@ThaiEsgFunds" OnFundSelected="@OpenFundDetailDialogAsync" />
-                </MudTabPanel>
+                @if (ThaiEsgFunds.Count > 0)
+                {
+                    <MudTabPanel Text="@($"Thai ESG ({ThaiEsgFunds.Count})")" Icon="@Icons.Material.Filled.Spa">
+                        <FundComparisonTable Funds="@ThaiEsgFunds" OnFundSelected="@OpenFundDetailDialogAsync" />
+                    </MudTabPanel>
+                }
 
-                <MudTabPanel Text="@($"Foreign RMF ({ForeignRmfFunds.Count})")" Icon="@Icons.Material.Filled.Public">
-                    <FundComparisonTable Funds="@ForeignRmfFunds" OnFundSelected="@OpenFundDetailDialogAsync" />
-                </MudTabPanel>
+                @if (ForeignRmfFunds.Count > 0)
+                {
+                    <MudTabPanel Text="@($"Foreign RMF ({ForeignRmfFunds.Count})")" Icon="@Icons.Material.Filled.Public">
+                        <FundComparisonTable Funds="@ForeignRmfFunds" OnFundSelected="@OpenFundDetailDialogAsync" />
+                    </MudTabPanel>
+                }
             </MudTabs>
         </MudPaper>
         </ChildContent>

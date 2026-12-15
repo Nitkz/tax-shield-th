@@ -19,6 +19,7 @@
             <MudButton Variant="Variant.Outlined"
                        Color="Color.Inherit"
                        Size="Size.Small"
+                       Class="appbar-sync-btn"
                        StartIcon="@Icons.Material.Filled.Sync"
                        Disabled="@(_isSyncing || _cooldownSecondsLeft > 0)"
                        OnClick="@SyncMarketDataAsync">
@@ -42,6 +43,32 @@
     <MudMainContent>
         <div class="main-content-shell">
             <MudContainer MaxWidth="MaxWidth.ExtraLarge">
+                @if (_isSyncing)
+                {
+                    <MudPaper Elevation="2" Class="pa-3 mb-4">
+                        <div class="d-flex align-center justify-space-between flex-wrap gap-2 mb-2">
+                            <div class="d-flex align-center gap-2">
+                                <MudProgressCircular Color="Color.Primary" Size="Size.Small" Indeterminate="true" />
+                                <MudText Typo="Typo.subtitle2"><strong>กำลังซิงก์ข้อมูลตลาดและกองทุน</strong></MudText>
+                            </div>
+                            @if (_syncProgress is { TotalSteps: > 0 })
+                            {
+                                <MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Outlined">
+                                    ขั้นตอน @_syncProgress.CurrentStep / @_syncProgress.TotalSteps
+                                </MudChip>
+                            }
+                        </div>
+                        <MudProgressLinear Color="Color.Primary"
+                                           Indeterminate="@(_syncProgress is null || _syncProgress.TotalSteps <= 0)"
+                                           Value="@SyncProgressPct"
+                                           Rounded="true"
+                                           Size="Size.Medium"
+                                           Class="mb-1" />
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                            @(_syncProgress?.Message ?? "กำลังเริ่มต้นซิงก์...")
+                        </MudText>
+                    </MudPaper>
+                }
                 @Body
             </MudContainer>
         </div>

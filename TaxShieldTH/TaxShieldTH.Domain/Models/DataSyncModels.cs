@@ -31,3 +31,14 @@ public sealed record CatalogSyncProgress(
     bool IsCompleted,
     bool Succeeded,
     string Message);
+
+public sealed record MarketSyncProgress(
+    int CurrentStep,
+    int TotalSteps,
+    string CurrentTarget,
+    bool IsCompleted,
+    bool Succeeded,
+    string ActiveMode,
+    int TotalRecordsUpserted,
+    string Message,
+    IReadOnlyList<string> Warnings);

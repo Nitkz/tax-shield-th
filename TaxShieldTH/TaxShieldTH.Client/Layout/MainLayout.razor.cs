@@ -19,6 +19,12 @@ public partial class MainLayout : LayoutComponentBase, IDisposable
     private bool _isSyncing;
     private int _cooldownSecondsLeft;
     private string _activeMode = "Zero-Key Ready";
+    private MarketSyncProgressDto? _syncProgress;
+
+    protected double SyncProgressPct =>
+        _syncProgress is { TotalSteps: > 0 }
+            ? Math.Clamp((_syncProgress.CurrentStep * 100.0) / _syncProgress.TotalSteps, 0.0, 100.0)
+            : 0.0;
 
     protected string DarkModeIcon =>
         _isDarkMode ? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode;
@@ -52,13 +58,31 @@ public partial class MainLayout : LayoutComponentBase, IDisposable
         if (_isSyncing || _cooldownSecondsLeft > 0) return;
 
         _isSyncing = true;
+        _syncProgress = null;
+        StateHasChanged();
+
         try
         {
-            var report = await DataSyncClient.SyncAllDataAsync(new SyncAllDataRequest { ForceRefresh = true });
-            _activeMode = report.ActiveMode;
-            Snackbar.Add(
-                $"ซิงก์ตลาดและคำนวณคะแนนกองทุนสำเร็จ (อัปเดต {report.TotalRecordsUpserted:N0} แถว)",
-                report.Warnings.Count == 0 ? Severity.Success : Severity.Warning);
+            _syncProgress = await DataSyncClient.StartSyncAllDataAsync(new SyncAllDataRequest { ForceRefresh = true });
+            StateHasChanged();
+
+            while (_syncProgress is not null && !_syncProgress.IsCompleted)
+            {
+                await Task.Delay(350);
+                _syncProgress = await DataSyncClient.GetSyncAllDataProgressAsync(new GetApiKeyStatusRequest());
+                StateHasChanged();
+            }
+
+            if (_syncProgress is not null)
+            {
+                _activeMode = _syncProgress.ActiveMode;
+                var severity = !_syncProgress.Succeeded
+                    ? Severity.Error
+                    : _syncProgress.Warnings.Count == 0
+                        ? Severity.Success
+                        : Severity.Warning;
+                Snackbar.Add(_syncProgress.Message, severity);
+            }
 
             StartSyncCooldown();
         }
@@ -69,6 +93,7 @@ public partial class MainLayout : LayoutComponentBase, IDisposable
         finally
         {
             _isSyncing = false;
+            _syncProgress = null;
         }
     }
 

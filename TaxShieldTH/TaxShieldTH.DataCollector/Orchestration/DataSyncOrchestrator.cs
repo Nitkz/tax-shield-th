@@ -28,14 +28,27 @@ public sealed class DataSyncOrchestrator(
         }
     }
 
-    public async Task<DataSyncReport> SyncAllAsync(
+    public Task<DataSyncReport> SyncAllAsync(
         bool forceRefresh = false,
         DateOnly? asOfDate = null,
+        CancellationToken ct = default) =>
+        SyncAllAsync(forceRefresh, asOfDate, progress: null, ct);
+
+    public async Task<DataSyncReport> SyncAllAsync(
+        bool forceRefresh,
+        DateOnly? asOfDate,
+        IProgress<MarketSyncProgress>? progress,
         CancellationToken ct = default)
     {
         var items = new List<DataSyncItemResult>();
         var warnings = new List<string>();
         var refDate = asOfDate ?? DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
+        var hasSec = secFundApiClient.IsFactsheetConfigured || secFundApiClient.IsDailyInfoConfigured;
+        var funds = hasSec ? await fundMasterRepository.GetAllAsync(ct).ConfigureAwait(false) : [];
+        int totalSteps = 2 + funds.Count + 1;
+        int currentStep = 1;
+
+        progress?.Report(new MarketSyncProgress(currentStep, totalSteps, "MARKETS", false, true, ActiveDataMode, 0, "กำลังซิงก์ดัชนีตลาดโลก/ไทย และ USD/THB...", warnings));
 
         // 1. Sync global & Thai market indices + USD/THB
         var marketResults = await marketDataCollector.SyncAllMarketsAsync(forceRefresh, refDate, ct).ConfigureAwait(false);
@@ -45,6 +58,9 @@ public sealed class DataSyncOrchestrator(
         {
             warnings.Add(failed.Message);
         }
+
+        currentStep++;
+        progress?.Report(new MarketSyncProgress(currentStep, totalSteps, "HOLIDAYS", false, true, ActiveDataMode, items.Sum(x => x.RecordsUpserted), "กำลังโหลดปฏิทินวันหยุด TH / US / LU...", warnings));
 
         // 2. Pre-warm holiday calendars for TH, US, LU
         foreach (var country in new[] { "TH", "US", "LU" })
@@ -59,11 +75,23 @@ public sealed class DataSyncOrchestrator(
         }
 
         // 3. Optional SEC Thailand Metadata & Incremental NAV sync
-        if (secFundApiClient.IsFactsheetConfigured || secFundApiClient.IsDailyInfoConfigured)
+        if (hasSec)
         {
-            var funds = await fundMasterRepository.GetAllAsync(ct).ConfigureAwait(false);
-            foreach (var fund in funds)
+            for (int i = 0; i < funds.Count; i++)
             {
+                var fund = funds[i];
+                currentStep++;
+                progress?.Report(new MarketSyncProgress(
+                    currentStep,
+                    totalSteps,
+                    fund.FundCode,
+                    false,
+                    true,
+                    ActiveDataMode,
+                    items.Sum(x => x.RecordsUpserted),
+                    $"กำลังซิงก์ข้อมูล & NAV กองทุน {fund.FundCode} ({i + 1}/{funds.Count})...",
+                    warnings));
+
                 if (secFundApiClient.IsFactsheetConfigured)
                 {
                     await secFundApiClient.SyncFundMetadataAsync(fund, ct).ConfigureAwait(false);

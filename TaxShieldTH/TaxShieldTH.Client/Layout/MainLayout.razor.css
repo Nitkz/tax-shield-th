@@ -32,6 +32,12 @@
     gap: 0.625rem;
 }
 
+.appbar-actions ::deep .appbar-sync-btn.mud-disabled {
+    color: #cbd5e1 !important;
+    border-color: rgba(203, 213, 225, 0.45) !important;
+    opacity: 0.85;
+}
+
 .main-content-shell {
     min-height: calc(100vh - 64px);
     padding: 1.75rem 1.25rem 2.5rem;
