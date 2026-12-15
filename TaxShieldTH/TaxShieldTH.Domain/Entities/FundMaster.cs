@@ -21,6 +21,11 @@ public sealed record FundMaster
     [Range(0, 10)] public int SettlementDays { get; init; } = 2;
     public List<string> HolidayCountries { get; init; } = ["TH"];
     public DateOnly? LastTaxOrderDateOverride { get; init; }
+    public TaxFundType TaxType { get; init; }
+    public TaxFundAssetPolicy AssetPolicy { get; init; }
+    [Range(0, 10)] public decimal FrontEndFeeActualPct { get; init; }
+    [Range(0, 10)] public decimal SwitchingOutFeeActualPct { get; init; }
+    public string? FeederMasterFundName { get; init; }
 
     [JsonIgnore] public TimeOnly EffectiveCutoffTime => CutoffTimeOverride ?? CutoffTime;
     [JsonIgnore] public decimal TotalFeeDragPct => TerPct + MasterFundTerPct;

@@ -1,0 +1,39 @@
+<div class="corr-grid-host">
+    <MudPaper Elevation="1" Class="corr-card">
+        <div class="d-flex align-center justify-space-between flex-wrap gap-2 mb-3">
+            <div>
+                <MudText Typo="Typo.h6">Pairwise Return Correlation Matrix</MudText>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                    ค่า &gt; 0.90 = ถือซ้ำซ้อน (ควรเลือกกองที่ชนะเพียง 1 กอง) | ค่าต่ำหรือติดลบ = กระจายความเสี่ยงได้ดี (ถือคู่กันได้)
+                </MudText>
+            </div>
+        </div>
+
+        <MudSimpleTable Dense="true" Bordered="true" Hover="true">
+            <thead>
+                <tr>
+                    <th>กองทุน</th>
+                    @foreach (var f in FundCodes)
+                    {
+                        <th class="text-right">@f</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var rowFund in FundCodes)
+                {
+                    <tr>
+                        <td><strong>@rowFund</strong></td>
+                        @foreach (var colFund in FundCodes)
+                        {
+                            var corr = GetCorrelation(rowFund, colFund);
+                            <td class="@($"corr-cell {GetCorrelationClass(rowFund, colFund, corr)}")">
+                                @corr.ToString("0.00")
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    </MudPaper>
+</div>

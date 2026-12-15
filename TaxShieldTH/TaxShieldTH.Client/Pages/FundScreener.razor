@@ -7,6 +7,12 @@
                        Subtitle="จัดอันดับกองทุน Thai ESG และ Foreign RMF ด้วยเกณฑ์ค่าธรรมเนียมรวม ความปลอดภัยเทียบเกราะภาษี และสัญญาณค่าเงิน USD/THB"
                        Icon="@Icons.Material.Filled.Leaderboard">
         <Actions>
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Secondary"
+                       StartIcon="@Icons.Material.Filled.TravelExplore"
+                       Href="/explorer">
+                ค้นหาจาก ก.ล.ต. (Explorer)
+            </MudButton>
             <MudButton Variant="Variant.Filled"
                        Color="Color.Primary"
                        StartIcon="@Icons.Material.Filled.AddCircleOutline"
@@ -30,12 +36,20 @@
                          EmptyMessage="ยังไม่มีกองทุนใน Watchlist — เพิ่มกองทุนที่เล็งไว้เพื่อเริ่มเปรียบเทียบและนำเข้า NAV จริง"
                          OnRetry="@LoadScreenerAsync">
         <EmptyContent>
-            <MudButton Variant="Variant.Filled"
-                       Color="Color.Primary"
-                       StartIcon="@Icons.Material.Filled.AddCircleOutline"
-                       OnClick="@OpenQuickAddDialogAsync">
-                + เพิ่มกองทุนที่เล็งไว้ (Quick Add)
-            </MudButton>
+            <div class="d-flex flex-wrap justify-center gap-2">
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Secondary"
+                           StartIcon="@Icons.Material.Filled.TravelExplore"
+                           Href="/explorer">
+                    ค้นหาจาก ก.ล.ต. (Tax-Fund Explorer)
+                </MudButton>
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.AddCircleOutline"
+                           OnClick="@OpenQuickAddDialogAsync">
+                    + เพิ่มกองทุนเอง (Quick Add)
+                </MudButton>
+            </div>
         </EmptyContent>
         <ChildContent>
 

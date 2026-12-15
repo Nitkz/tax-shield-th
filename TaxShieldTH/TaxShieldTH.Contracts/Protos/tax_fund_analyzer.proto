@@ -1,0 +1,154 @@
+syntax = "proto3";
+
+option csharp_namespace = "TaxShieldTH.Contracts.Grpc";
+
+package taxshield.v1;
+
+service TaxFundAnalyzerGrpc {
+  rpc GetTaxCatalogStatus (GetTaxCatalogStatusRequest) returns (TaxCatalogStatusResponse);
+  rpc SyncAllThaiTaxFunds (SyncAllThaiTaxFundsRequest) returns (SyncAllThaiTaxFundsResponse);
+  rpc SyncAllThaiTaxFundsStream (SyncAllThaiTaxFundsRequest) returns (stream CatalogSyncProgressDto);
+  rpc StartCatalogSync (SyncAllThaiTaxFundsRequest) returns (CatalogSyncProgressDto);
+  rpc GetCatalogSyncProgress (GetTaxCatalogStatusRequest) returns (CatalogSyncProgressDto);
+  rpc SearchTaxFundCatalog (SearchTaxFundCatalogRequest) returns (SearchTaxFundCatalogResponse);
+  rpc AddFundToActiveScreener (AddFundToActiveScreenerRequest) returns (AddFundToActiveScreenerResponse);
+  rpc CompareTaxFunds (CompareTaxFundsRequest) returns (CompareTaxFundsResponse);
+}
+
+message GetTaxCatalogStatusRequest {}
+
+message AmcOptionDto {
+  string amc_unique_id = 1;
+  string amc_name_th = 2;
+}
+
+message TaxCatalogStatusResponse {
+  int32 total_funds = 1;
+  int32 thai_esg_count = 2;
+  int32 rmf_count = 3;
+  bool has_sec_factsheet_key = 4;
+  bool has_sec_daily_info_key = 5;
+  repeated AmcOptionDto amcs = 6;
+}
+
+message SyncAllThaiTaxFundsRequest {}
+
+message SyncAllThaiTaxFundsResponse {
+  bool succeeded = 1;
+  int32 records_upserted = 2;
+  string message = 3;
+}
+
+message CatalogSyncProgressDto {
+  int32 page_number = 1;
+  int32 total_profiles_scanned = 2;
+  int32 tax_funds_matched = 3;
+  int32 amcs_discovered = 4;
+  bool is_completed = 5;
+  bool succeeded = 6;
+  string message = 7;
+}
+
+message SearchTaxFundCatalogRequest {
+  string keyword = 1;
+  string tax_type = 2;
+  string asset_policy = 3;
+  string amc_unique_id = 4;
+  int32 skip = 5;
+  int32 take = 6;
+}
+
+message TaxFundCatalogItemDto {
+  string proj_id = 1;
+  string fund_code = 2;
+  string fund_name_th = 3;
+  string fund_name_en = 4;
+  string amc_unique_id = 5;
+  string amc_name_th = 6;
+  string tax_type = 7;
+  string asset_policy = 8;
+  string regis_date_iso = 9;
+  bool is_in_active_screener = 10;
+  bool is_deep_synced = 11;
+}
+
+message SearchTaxFundCatalogResponse {
+  repeated TaxFundCatalogItemDto items = 1;
+  int32 total_count = 2;
+}
+
+message AddFundToActiveScreenerRequest {
+  string proj_id_or_code = 1;
+}
+
+message AddFundToActiveScreenerResponse {
+  bool succeeded = 1;
+  string fund_code = 2;
+  string message = 3;
+}
+
+message CompareTaxFundsRequest {
+  repeated string fund_codes_or_proj_ids = 1;
+  string timeframe = 2;
+}
+
+message NormalizedNavPointDto {
+  string date_iso = 1;
+  double normalized_index = 2;
+}
+
+message NormalizedFundSeriesDto {
+  string fund_code = 1;
+  repeated NormalizedNavPointDto points = 2;
+}
+
+message TaxFundComparisonRowDto {
+  string fund_code = 1;
+  string fund_name_th = 2;
+  string amc_name = 3;
+  string tax_type = 4;
+  string asset_policy = 5;
+  string fx_policy = 6;
+  int32 risk_level = 7;
+  double tax_cushion_pct = 8;
+  string projected_unlock_date_iso = 9;
+  double lockup_years = 10;
+  string tax_quota_note_th = 11;
+  double return_3m_pct = 12;
+  double return_6m_pct = 13;
+  double return_1y_pct = 14;
+  double annualized_return_3y_pct = 15;
+  double tax_adjusted_effective_cagr_5y_pct = 16;
+  double final_score = 17;
+  string history_penalty_label = 18;
+  double max_drawdown_pct = 19;
+  double tax_cushion_safety_margin_pct = 20;
+  int32 max_recovery_days = 21;
+  double annualized_volatility_pct = 22;
+  double sharpe_ratio = 23;
+  double sortino_ratio = 24;
+  double calmar_ratio = 25;
+  double front_end_fee_pct = 26;
+  double annual_total_ter_pct = 27;
+  double switching_out_fee_pct = 28;
+  double five_year_total_fee_drag_thb = 29;
+  double five_year_total_fee_drag_pct = 30;
+}
+
+message PairwiseCorrelationEntryDto {
+  string fund_code_a = 1;
+  string fund_code_b = 2;
+  double correlation = 3;
+}
+
+message CompareTaxFundsResponse {
+  string timeframe = 1;
+  string common_start_date_iso = 2;
+  string common_end_date_iso = 3;
+  double tax_break_even_floor_index = 4;
+  repeated NormalizedFundSeriesDto normalized_series = 5;
+  repeated TaxFundComparisonRowDto fund_rows = 6;
+  map<string, string> winner_by_metric = 7;
+  repeated PairwiseCorrelationEntryDto correlations = 8;
+  repeated string warnings = 9;
+}

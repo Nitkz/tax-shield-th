@@ -1,0 +1,9 @@
+.explorer-host ::deep .explorer-filter-card {
+    padding: 1rem 1.25rem;
+    border-radius: 14px;
+}
+
+.explorer-host ::deep .explorer-table-card {
+    border-radius: 14px;
+    overflow: hidden;
+}

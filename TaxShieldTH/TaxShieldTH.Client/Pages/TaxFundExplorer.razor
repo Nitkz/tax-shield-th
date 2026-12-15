@@ -1,0 +1,209 @@
+@page "/explorer"
+
+<PageTitle>Tax-Fund Explorer | TaxShieldTH</PageTitle>
+
+<div class="explorer-host">
+    <PageSectionHeader Title="All-Thailand Tax-Fund Explorer (Thai ESG &amp; RMF)"
+                       Subtitle="สำรวจและค้นหากองทุนลดหย่อนภาษีทั้งประเทศจาก ก.ล.ต. กว่า 400+ กองทุน พร้อมส่งเทียบหรือเข้าแผนซื้อปี 2569 ในคลิกเดียว"
+                       Icon="@Icons.Material.Filled.TravelExplore">
+        <Actions>
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.CloudSync"
+                       Disabled="@(_isSyncingCatalog || !(_status?.HasSecFactsheetKey ?? false))"
+                       OnClick="@SyncCatalogAsync">
+                @(_isSyncingCatalog ? "กำลังกวาดข้อมูล ก.ล.ต..." : "ซิงก์รายชื่อ Thai ESG & RMF ทั้งประเทศจาก ก.ล.ต.")
+            </MudButton>
+        </Actions>
+    </PageSectionHeader>
+
+    @if (_status is not null && !_status.HasSecFactsheetKey)
+    {
+        <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Class="mb-4">
+            ยังไม่ได้ตั้งค่า <strong>SEC Factsheet Key</strong> — กรุณาไปที่หน้า
+            <MudLink Href="/settings" Underline="Underline.Always">การตั้งค่า (Settings)</MudLink>
+            เพื่อวาง Key ก่อนสั่งกวาดรายชื่อกองทุนทั้งประเทศ
+        </MudAlert>
+    }
+
+    @if (_isSyncingCatalog)
+    {
+        <MudPaper Elevation="2" Class="pa-4 mb-4">
+            <div class="d-flex align-center justify-space-between flex-wrap gap-2 mb-2">
+                <div class="d-flex align-center gap-2">
+                    <MudProgressCircular Color="Color.Primary" Size="Size.Small" Indeterminate="true" />
+                    <MudText Typo="Typo.subtitle1"><strong>กำลังซิงก์รายชื่อกองทุนลดหย่อนภาษีจาก ก.ล.ต.</strong></MudText>
+                </div>
+                @if (_syncProgress is not null)
+                {
+                    <div class="d-flex gap-2 flex-wrap">
+                        <MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Outlined">
+                            หน้า @_syncProgress.PageNumber
+                        </MudChip>
+                        <MudChip T="string" Size="Size.Small" Color="Color.Default" Variant="Variant.Outlined">
+                            สแกนแล้ว @_syncProgress.TotalProfilesScanned.ToString("N0") รายการ
+                        </MudChip>
+                        <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Filled">
+                            พบ Thai ESG &amp; RMF @_syncProgress.TaxFundsMatched.ToString("N0") กอง (@_syncProgress.AmcsDiscovered บลจ.)
+                        </MudChip>
+                    </div>
+                }
+            </div>
+            <MudProgressLinear Color="Color.Primary" Indeterminate="true" Rounded="true" Size="Size.Medium" Class="mb-2" />
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                @(_syncProgress?.Message ?? "กำลังเชื่อมต่อ SEC Open Data API...")
+            </MudText>
+        </MudPaper>
+    }
+
+    @if (_status is not null && _status.TotalFunds > 0)
+    {
+        <MudGrid Spacing="2" Class="mb-4">
+            <MudItem xs="12" sm="4">
+                <KpiStatCard Title="กองทุนลดหย่อนภาษีในทะเบียน"
+                             Value="@($"{_status.TotalFunds:N0} กอง")"
+                             Subtitle="สถานะเปิดขายปกติ (RG)"
+                             Icon="@Icons.Material.Filled.Inventory2"
+                             AccentColor="Color.Primary" />
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <KpiStatCard Title="Thai ESG (ล็อก 5 ปี)"
+                             Value="@($"{_status.ThaiEsgCount:N0} กอง")"
+                             Subtitle="วงเงินแยกสูงสุด 300,000 บาท"
+                             Icon="@Icons.Material.Filled.Spa"
+                             AccentColor="Color.Success" />
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <KpiStatCard Title="RMF (เกษียณอายุ 55 ปี)"
+                             Value="@($"{_status.RmfCount:N0} กอง")"
+                             Subtitle="วงเงินเกษียณสูงสุด 500,000 บาท"
+                             Icon="@Icons.Material.Filled.Public"
+                             AccentColor="Color.Secondary" />
+            </MudItem>
+        </MudGrid>
+    }
+
+    <MudPaper Elevation="1" Class="explorer-filter-card mb-4">
+        <MudGrid Spacing="2" Class="align-center">
+            <MudItem xs="12" md="4">
+                <MudTextField T="string"
+                              Label="ค้นหารหัสย่อ / ชื่อกองทุน"
+                              @bind-Value="_keyword"
+                              Placeholder="เช่น S&P, NASDAQ, GOLD, GB, THAIESG"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              Immediate="true"
+                              Adornment="Adornment.Start"
+                              AdornmentIcon="@Icons.Material.Filled.Search" />
+            </MudItem>
+            <MudItem xs="12" sm="4" md="2">
+                <MudSelect T="string" Label="ประเภทสิทธิ์ภาษี" @bind-Value="_selectedTaxType" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    <MudSelectItem Value="@("ALL")">ทั้งหมด (ESG + RMF)</MudSelectItem>
+                    <MudSelectItem Value="@("ThaiESG")">เฉพาะ Thai ESG</MudSelectItem>
+                    <MudSelectItem Value="@("RMF")">เฉพาะ RMF</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="4" md="3">
+                <MudSelect T="string" Label="นโยบายสินทรัพย์" @bind-Value="_selectedAssetPolicy" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    <MudSelectItem Value="@("ALL")">ทุกนโยบายสินทรัพย์</MudSelectItem>
+                    @foreach (var opt in PolicyOptions)
+                    {
+                        <MudSelectItem Value="@opt.Value">@opt.Label</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="4" md="3">
+                <MudSelect T="string" Label="บลจ. (AMC)" @bind-Value="_selectedAmc" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    <MudSelectItem Value="@("ALL")">ทุก บลจ.</MudSelectItem>
+                    @if (_status is not null)
+                    {
+                        @foreach (var amc in _status.Amcs)
+                        {
+                            <MudSelectItem Value="@amc.AmcUniqueId">@amc.AmcNameTh</MudSelectItem>
+                        }
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" Class="d-flex justify-end gap-2">
+                <MudButton Variant="Variant.Outlined" OnClick="@ResetFiltersAsync">ล้างตัวกรอง</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Search" OnClick="@SearchFirstPageAsync">
+                    ค้นหากองทุน
+                </MudButton>
+            </MudItem>
+        </MudGrid>
+    </MudPaper>
+
+    <AsyncStateContainer IsLoading="@_isLoading"
+                         ErrorMessage="@_errorMessage"
+                         IsEmpty="@(_items.Count == 0)"
+                         EmptyMessage="ยังไม่มีรายการกองทุนลดหย่อนภาษีที่ตรงกับเงื่อนไข — กดปุ่ม 'ซิงก์รายชื่อ Thai ESG & RMF ทั้งประเทศจาก ก.ล.ต.' ด้านบนเพื่อดึงข้อมูลจริง"
+                         OnRetry="@LoadPageAsync">
+        <MudPaper Elevation="1" Class="explorer-table-card">
+            <MudTable Items="@_items" Dense="true" Hover="true" Breakpoint="Breakpoint.Sm">
+                <HeaderContent>
+                    <MudTh>รหัสกองทุน</MudTh>
+                    <MudTh>ชื่อกองทุน</MudTh>
+                    <MudTh>บลจ.</MudTh>
+                    <MudTh>สิทธิ์ภาษี</MudTh>
+                    <MudTh>นโยบายสินทรัพย์</MudTh>
+                    <MudTh Style="text-align:right">จัดการ</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="รหัสกองทุน">
+                        <strong>@context.FundCode</strong>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">@context.ProjId</MudText>
+                    </MudTd>
+                    <MudTd DataLabel="ชื่อกองทุน">@context.FundNameTh</MudTd>
+                    <MudTd DataLabel="บลจ.">@context.AmcNameTh</MudTd>
+                    <MudTd DataLabel="สิทธิ์ภาษี">
+                        <MudChip T="string"
+                                 Size="Size.Small"
+                                 Color="@(context.TaxType == "ThaiESG" ? Color.Success : Color.Primary)"
+                                 Variant="Variant.Outlined">
+                            @context.TaxType
+                        </MudChip>
+                    </MudTd>
+                    <MudTd DataLabel="นโยบายสินทรัพย์">@FormatPolicyLabel(context.AssetPolicy)</MudTd>
+                    <MudTd DataLabel="จัดการ" Style="text-align:right">
+                        <div class="d-inline-flex gap-1 flex-wrap justify-end">
+                            @{
+                                var isPicked = SelectionState.IsSelected(context.ProjId);
+                            }
+                            <MudButton Size="Size.Small"
+                                       Variant="@(isPicked ? Variant.Filled : Variant.Outlined)"
+                                       Color="Color.Secondary"
+                                       StartIcon="@(isPicked ? Icons.Material.Filled.Check : Icons.Material.Filled.CompareArrows)"
+                                       OnClick="@(() => ToggleCompare(context))">
+                                @(isPicked ? "เลือกเทียบแล้ว" : "+ เทียบกองทุน")
+                            </MudButton>
+                            <MudButton Size="Size.Small"
+                                       Variant="Variant.Filled"
+                                       Color="Color.Primary"
+                                       Disabled="@(_addingProjId == context.ProjId)"
+                                       StartIcon="@(context.IsInActiveScreener ? Icons.Material.Filled.Sync : Icons.Material.Filled.AddCircleOutline)"
+                                       OnClick="@(() => AddToScreenerAsync(context))">
+                                @(_addingProjId == context.ProjId ? "กำลังซิงก์..." : context.IsInActiveScreener ? "อัปเดต Screener" : "+ เข้าแผนซื้อปี 2569")
+                            </MudButton>
+                        </div>
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+
+            @if (_totalCount > PageSize)
+            {
+                <div class="d-flex justify-space-between align-center pa-3 flex-wrap gap-2">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                        แสดง @(_pageIndex * PageSize + 1)–@Math.Min((_pageIndex + 1) * PageSize, _totalCount) จากทั้งหมด @_totalCount กองทุน
+                    </MudText>
+                    <MudPagination Count="@TotalPages"
+                                   Selected="@(_pageIndex + 1)"
+                                   SelectedChanged="@OnPageChangedAsync"
+                                   Color="Color.Primary"
+                                   Size="Size.Small" />
+                </div>
+            }
+        </MudPaper>
+    </AsyncStateContainer>
+
+    <CompareSelectionTray />
+</div>

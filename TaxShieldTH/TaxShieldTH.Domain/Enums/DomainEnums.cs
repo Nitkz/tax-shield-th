@@ -37,3 +37,23 @@ public enum TaxLotStatus
     Planned = 0,
     Executed = 1
 }
+
+public enum TaxFundType
+{
+    ThaiESG = 0,
+    RMF = 1
+}
+
+public enum TaxFundAssetPolicy
+{
+    SovereignAndGovBond = 0,
+    CorporateAndFixedIncome = 1,
+    ThaiEquityPassive = 2,
+    ThaiEquityActive = 3,
+    UsEquity = 4,
+    GlobalEquity = 5,
+    TechAndThematic = 6,
+    RegionalAsiaEquity = 7,
+    MixedAllocation = 8,
+    GoldAndAlternative = 9
+}

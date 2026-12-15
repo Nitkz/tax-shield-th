@@ -13,6 +13,7 @@ builder.Services.AddTaxShieldData(builder.Configuration);
 builder.Services.AddDataCollectorServices(builder.Configuration);
 builder.Services.AddTaxShieldScoringServices();
 builder.Services.AddTaxShieldExecutionServices();
+builder.Services.AddSingleton<TaxShieldTH.Services.CatalogSyncCoordinator>();
 
 // gRPC, MudBlazor & Blazor Interactive WebAssembly
 builder.Services.AddGrpc();
@@ -42,6 +43,7 @@ app.MapGrpcService<SimulatorGrpcService>();
 app.MapGrpcService<FundScreenerGrpcService>();
 app.MapGrpcService<ExecutionVaultGrpcService>();
 app.MapGrpcService<DataSyncGrpcService>();
+app.MapGrpcService<TaxFundAnalyzerGrpcService>();
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>()

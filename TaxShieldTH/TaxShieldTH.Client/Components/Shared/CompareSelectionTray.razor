@@ -1,0 +1,37 @@
+@if (SelectionState.Selected.Count > 0)
+{
+    <div class="compare-tray-host">
+        <MudPaper Elevation="4" Class="compare-tray-card">
+            <div class="compare-tray-left">
+                <MudText Typo="Typo.subtitle2">
+                    เลือกเทียบ (@SelectionState.Selected.Count / 4 กองทุน):
+                </MudText>
+                <div class="compare-tray-chips">
+                    @foreach (var item in SelectionState.Selected)
+                    {
+                        <MudChip T="string"
+                                 Color="@(item.TaxType == "ThaiESG" ? Color.Success : Color.Primary)"
+                                 Variant="Variant.Outlined"
+                                 OnClose="@(() => SelectionState.Remove(item.ProjIdOrCode))">
+                            @item.FundCode (@item.TaxType)
+                        </MudChip>
+                    }
+                </div>
+            </div>
+            <div class="compare-tray-actions">
+                <MudButton Variant="Variant.Text"
+                           Size="Size.Small"
+                           OnClick="@(() => SelectionState.Clear())">
+                    ล้างทั้งหมด
+                </MudButton>
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.CompareArrows"
+                           Disabled="@(SelectionState.Selected.Count < 2)"
+                           OnClick="@NavigateToCompare">
+                    เปรียบเทียบเชิงลึก (Compare)
+                </MudButton>
+            </div>
+        </MudPaper>
+    </div>
+}

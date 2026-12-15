@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using TaxShieldTH.Domain.Interfaces;
+using TaxShieldTH.Services.Comparison;
 using TaxShieldTH.Services.Execution;
 using TaxShieldTH.Services.Scoring;
 
@@ -13,6 +14,7 @@ public static class ServicesCollectionExtensions
         services.AddSingleton<IQuantMetricsCalculator, QuantMetricsCalculator>();
         services.AddSingleton<IFundScoringEngine, FundScoringEngine>();
         services.AddSingleton<IFundRankingOrchestrator, FundRankingOrchestrator>();
+        services.AddSingleton<ITaxFundComparisonService, TaxFundComparisonService>();
 
         return services;
     }

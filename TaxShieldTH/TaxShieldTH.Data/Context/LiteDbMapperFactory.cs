@@ -40,6 +40,7 @@ public static class LiteDbMapperFactory
         mapper.Entity<MarketIndicator>().Id(x => x.Id, autoId: false);
         mapper.Entity<FundScore>().Id(x => x.FundCode, autoId: false);
         mapper.Entity<TaxLot>().Id(x => x.Id, autoId: false);
+        mapper.Entity<TaxFundCatalogItem>().Id(x => x.ProjId, autoId: false);
 
         return mapper;
     }

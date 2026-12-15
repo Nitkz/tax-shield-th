@@ -1,0 +1,18 @@
+.compare-host ::deep .compare-toolbar-card {
+    padding: 0.9rem 1.25rem;
+    border-radius: 14px;
+}
+
+.compare-host ::deep .compare-chart-card {
+    padding: 1.25rem;
+    border-radius: 14px;
+}
+
+.compare-host ::deep .compare-table-card {
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.section-divider-row {
+    background-color: rgba(148, 163, 184, 0.12);
+}

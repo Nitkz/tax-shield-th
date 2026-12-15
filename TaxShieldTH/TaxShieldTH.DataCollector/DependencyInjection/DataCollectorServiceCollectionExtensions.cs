@@ -44,7 +44,9 @@ public static class DataCollectorServiceCollectionExtensions
                 sp.GetRequiredService<IFundMasterRepository>(),
                 sp.GetRequiredService<INavRecordRepository>(),
                 sp.GetRequiredService<IOptions<DataSourcesOptions>>(),
-                sp.GetRequiredService<ILogger<SecFundApiClient>>()));
+                sp.GetRequiredService<ILogger<SecFundApiClient>>(),
+                sp.GetRequiredService<DataValidationService>(),
+                sp.GetRequiredService<ITaxFundCatalogRepository>()));
 
         services.AddSingleton<IHolidayCalendarService>(sp =>
             new HolidayCalendarService(

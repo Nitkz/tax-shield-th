@@ -23,6 +23,7 @@ public static class DataServiceCollectionExtensions
         services.AddSingleton<IMarketIndicatorRepository, LiteMarketIndicatorRepository>();
         services.AddSingleton<IFundScoreRepository, LiteFundScoreRepository>();
         services.AddSingleton<ITaxLotRepository, LiteTaxLotRepository>();
+        services.AddSingleton<ITaxFundCatalogRepository, LiteTaxFundCatalogRepository>();
 
         return services;
     }

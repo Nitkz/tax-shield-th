@@ -13,6 +13,7 @@ public sealed class LiteDbContext : IDisposable
     public const string MarketIndicatorsCollection = "market_indicators";
     public const string FundScoresCollection = "fund_scores";
     public const string TaxLotsCollection = "tax_lots";
+    public const string TaxFundCatalogCollection = "tax_fund_catalog";
 
     private readonly LiteDatabase _database;
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -98,6 +99,12 @@ public sealed class LiteDbContext : IDisposable
         lots.EnsureIndex(x => x.TaxYear);
         lots.EnsureIndex(x => x.FundCode);
         lots.EnsureIndex(x => x.Status);
+
+        var catalog = _database.GetCollection<TaxFundCatalogItem>(TaxFundCatalogCollection);
+        catalog.EnsureIndex(x => x.FundCode);
+        catalog.EnsureIndex(x => x.AmcUniqueId);
+        catalog.EnsureIndex(x => x.TaxType);
+        catalog.EnsureIndex(x => x.AssetPolicy);
         lots.EnsureIndex(x => x.EligibleSellDate);
     }
 

@@ -1,0 +1,23 @@
+<tr class="metric-row-host">
+    <td class="metric-label">
+        <span>@Label</span>
+        @if (!string.IsNullOrWhiteSpace(Hint))
+        {
+            <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">@Hint</MudText>
+        }
+    </td>
+    @foreach (var cell in Cells)
+    {
+        var isWinner = !string.IsNullOrWhiteSpace(WinnerFundCode) &&
+                       cell.FundCode.Equals(WinnerFundCode, StringComparison.OrdinalIgnoreCase);
+        <td class="@($"metric-value {(isWinner ? "metric-winner" : "")}")">
+            <div class="metric-cell-inner">
+                @if (isWinner)
+                {
+                    <MudIcon Icon="@Icons.Material.Filled.EmojiEvents" Color="Color.Success" Size="Size.Small" />
+                }
+                <span>@cell.DisplayValue</span>
+            </div>
+        </td>
+    }
+</tr>

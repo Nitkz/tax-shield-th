@@ -23,6 +23,7 @@ public sealed class SecFundApiClient : ISecFundApiClient, IDisposable
     private readonly HttpClient _httpClient;
     private readonly IFundMasterRepository _fundRepository;
     private readonly INavRecordRepository _navRepository;
+    private readonly ITaxFundCatalogRepository? _catalogRepository;
     private readonly IOptions<DataSourcesOptions> _options;
     private readonly ILogger<SecFundApiClient> _logger;
     private readonly DataValidationService _validator;
@@ -36,11 +37,13 @@ public sealed class SecFundApiClient : ISecFundApiClient, IDisposable
         INavRecordRepository navRepository,
         IOptions<DataSourcesOptions> options,
         ILogger<SecFundApiClient> logger,
-        DataValidationService? validator = null)
+        DataValidationService? validator = null,
+        ITaxFundCatalogRepository? catalogRepository = null)
     {
         _httpClient = httpClient;
         _fundRepository = fundRepository;
         _navRepository = navRepository;
+        _catalogRepository = catalogRepository;
         _options = options;
         _logger = logger;
         _validator = validator ?? new DataValidationService();
@@ -77,7 +80,7 @@ public sealed class SecFundApiClient : ISecFundApiClient, IDisposable
         var projId = Uri.EscapeDataString(fund.SecProjId.Trim());
 
         var riskLevel = await FetchRiskLevelAsync(baseUrl, projId, key, ct).ConfigureAwait(false);
-        var terPct = await FetchActualTerPctAsync(baseUrl, projId, key, ct).ConfigureAwait(false);
+        var (terPct, frontEndFeePct, switchingOutFeePct) = await FetchFeeBreakdownAsync(baseUrl, projId, key, ct).ConfigureAwait(false);
         var fxPolicy = await FetchFxPolicyAsync(baseUrl, projId, key, fund.FxPolicy, ct).ConfigureAwait(false);
 
         // Preserve local MasterFundTerPct, BenchmarkSymbol, HolidayCountries, and LastTaxOrderDateOverride
@@ -85,11 +88,354 @@ public sealed class SecFundApiClient : ISecFundApiClient, IDisposable
         {
             RiskLevel = riskLevel ?? fund.RiskLevel,
             TerPct = terPct ?? fund.TerPct,
+            FrontEndFeeActualPct = frontEndFeePct ?? fund.FrontEndFeeActualPct,
+            SwitchingOutFeeActualPct = switchingOutFeePct ?? fund.SwitchingOutFeeActualPct,
             FxPolicy = fxPolicy
         };
 
         await _fundRepository.UpsertAsync(updated, ct).ConfigureAwait(false);
         return updated;
+    }
+
+    public Task<DataSyncItemResult> SyncAllThaiTaxFundsCatalogAsync(CancellationToken ct = default) =>
+        SyncAllThaiTaxFundsCatalogAsync(progress: null, ct);
+
+    public async Task<DataSyncItemResult> SyncAllThaiTaxFundsCatalogAsync(
+        IProgress<CatalogSyncProgress>? progress,
+        CancellationToken ct = default)
+    {
+        if (_catalogRepository is null)
+        {
+            return new DataSyncItemResult(
+                "SEC_CATALOG",
+                Succeeded: false,
+                UsedCache: false,
+                RecordsUpserted: 0,
+                Message: "Catalog repository is not configured.");
+        }
+
+        if (!IsFactsheetConfigured)
+        {
+            return new DataSyncItemResult(
+                "SEC_CATALOG",
+                Succeeded: false,
+                UsedCache: false,
+                RecordsUpserted: 0,
+                Message: $"ยังไม่ได้ตั้งค่า SEC Factsheet Subscription Key — สมัครฟรีได้ที่ {_options.Value.SecApi.PortalUrl}");
+        }
+
+        var secOpts = _options.Value.SecApi;
+        var baseUrl = secOpts.BaseUrl.TrimEnd('/');
+        var key = secOpts.FactsheetSubscriptionKey;
+
+        var existingByProjId = (await _catalogRepository.GetAllAsync(ct).ConfigureAwait(false))
+            .ToDictionary(x => x.ProjId, StringComparer.OrdinalIgnoreCase);
+
+        var discovered = new Dictionary<string, TaxFundCatalogItem>(StringComparer.OrdinalIgnoreCase);
+
+        // Try SEC Open Data v2 first (secopendata.sec.or.th keys use /v2/fund/general-info/profiles)
+        var (v2Supported, v2AmcCount, v2ProfilesScanned, v2ErrorResult) = await TrySyncCatalogV2Async(
+            baseUrl,
+            key,
+            secOpts.PortalUrl,
+            existingByProjId,
+            discovered,
+            progress,
+            ct).ConfigureAwait(false);
+
+        if (v2ErrorResult is not null)
+        {
+            progress?.Report(new CatalogSyncProgress(0, v2ProfilesScanned, discovered.Count, v2AmcCount, true, false, v2ErrorResult.Message));
+            return v2ErrorResult;
+        }
+
+        int amcCount = v2AmcCount;
+        int totalScanned = v2ProfilesScanned;
+        if (!v2Supported)
+        {
+            using var amcResp = await SendThrottledGetAsync($"{baseUrl}/FundFactsheet/fund/amc", key, ct).ConfigureAwait(false);
+            if (amcResp is null)
+            {
+                return new DataSyncItemResult("SEC_CATALOG", false, false, 0, "เชื่อมต่อ SEC AMC API ไม่สำเร็จ");
+            }
+
+            if (amcResp.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            {
+                return new DataSyncItemResult(
+                    "SEC_CATALOG",
+                    false,
+                    false,
+                    0,
+                    $"SEC Factsheet Key ไม่ถูกต้องหรือหมดอายุ (HTTP {(int)amcResp.StatusCode}) — ตรวจสอบได้ที่ {secOpts.PortalUrl}");
+            }
+
+            if (!amcResp.IsSuccessStatusCode)
+            {
+                return new DataSyncItemResult("SEC_CATALOG", false, false, 0, $"SEC AMC API HTTP {(int)amcResp.StatusCode}");
+            }
+
+            var amcJson = await amcResp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+            var amcs = ParseAmcList(amcJson);
+            if (amcs.Count == 0)
+            {
+                return new DataSyncItemResult("SEC_CATALOG", false, false, 0, "ไม่พบรายชื่อ บลจ. จาก SEC API");
+            }
+
+            amcCount = amcs.Count;
+            int amcIdx = 0;
+            foreach (var (amcId, amcName) in amcs)
+            {
+                amcIdx++;
+                var escapedAmc = Uri.EscapeDataString(amcId);
+                using var fundsResp = await SendThrottledGetAsync($"{baseUrl}/FundFactsheet/fund/amc/{escapedAmc}", key, ct).ConfigureAwait(false);
+                if (fundsResp is null || !fundsResp.IsSuccessStatusCode || fundsResp.StatusCode == HttpStatusCode.NoContent)
+                {
+                    continue;
+                }
+
+                var fundsJson = await fundsResp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+                using var doc = JsonDocument.Parse(fundsJson);
+                if (!TryGetItemsArray(doc.RootElement, out var items)) continue;
+
+                totalScanned += items.GetArrayLength();
+                AddCatalogItemsFromArray(items, existingByProjId, discovered, amcId, amcName);
+
+                progress?.Report(new CatalogSyncProgress(
+                    PageNumber: amcIdx,
+                    TotalProfilesScanned: totalScanned,
+                    TaxFundsMatched: discovered.Count,
+                    AmcsDiscovered: amcIdx,
+                    IsCompleted: false,
+                    Succeeded: true,
+                    Message: $"กำลังดึง บลจ. {amcIdx}/{amcCount} ({amcName}) — พบ {discovered.Count} กองทุนลดหย่อนภาษี"));
+            }
+        }
+
+        if (discovered.Count > 0)
+        {
+            await _catalogRepository.UpsertManyAsync(discovered.Values, ct).ConfigureAwait(false);
+        }
+
+        var doneMsg = $"กวาดรายชื่อกองทุนลดหย่อนภาษี (Thai ESG & RMF) จาก {amcCount} บลจ. สำเร็จ {discovered.Count} กองทุน";
+        progress?.Report(new CatalogSyncProgress(0, totalScanned, discovered.Count, amcCount, true, true, doneMsg));
+
+        return new DataSyncItemResult(
+            "SEC_CATALOG",
+            Succeeded: true,
+            UsedCache: false,
+            RecordsUpserted: discovered.Count,
+            Message: doneMsg);
+    }
+
+    private async Task<(bool Supported, int AmcCount, int ProfilesScanned, DataSyncItemResult? ErrorResult)> TrySyncCatalogV2Async(
+        string baseUrl,
+        string key,
+        string portalUrl,
+        IReadOnlyDictionary<string, TaxFundCatalogItem> existingByProjId,
+        Dictionary<string, TaxFundCatalogItem> discovered,
+        IProgress<CatalogSyncProgress>? progress,
+        CancellationToken ct)
+    {
+        var amcIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        int profilesScanned = 0;
+        string? cursor = null;
+
+        for (int page = 0; page < 150; page++)
+        {
+            var url = $"{baseUrl}/v2/fund/general-info/profiles?page_size=100&fund_status=Registered";
+            if (!string.IsNullOrWhiteSpace(cursor))
+            {
+                url += $"&next_cursor={Uri.EscapeDataString(cursor)}";
+            }
+
+            using var resp = await SendThrottledGetAsync(url, key, ct).ConfigureAwait(false);
+            if (resp is null)
+            {
+                return (page > 0, amcIds.Count, profilesScanned, page > 0 ? null : new DataSyncItemResult("SEC_CATALOG", false, false, 0, "เชื่อมต่อ SEC v2 API ไม่สำเร็จ"));
+            }
+
+            if (resp.StatusCode == HttpStatusCode.NotFound && page == 0)
+            {
+                return (false, 0, 0, null);
+            }
+
+            if (resp.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            {
+                return (true, amcIds.Count, profilesScanned, new DataSyncItemResult(
+                    "SEC_CATALOG",
+                    false,
+                    false,
+                    0,
+                    $"SEC Factsheet Key ไม่ถูกต้องหรือหมดอายุ (HTTP {(int)resp.StatusCode}) — ตรวจสอบได้ที่ {portalUrl}"));
+            }
+
+            if (!resp.IsSuccessStatusCode || resp.StatusCode == HttpStatusCode.NoContent)
+            {
+                break;
+            }
+
+            var json = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+            using var doc = JsonDocument.Parse(json);
+            if (!TryGetItemsArray(doc.RootElement, out var items) || items.GetArrayLength() == 0)
+            {
+                break;
+            }
+
+            profilesScanned += items.GetArrayLength();
+            foreach (var elem in items.EnumerateArray())
+            {
+                var amcId = TryReadString(elem, "unique_id");
+                if (!string.IsNullOrWhiteSpace(amcId))
+                {
+                    amcIds.Add(amcId);
+                }
+            }
+
+            AddCatalogItemsFromArray(items, existingByProjId, discovered);
+
+            progress?.Report(new CatalogSyncProgress(
+                PageNumber: page + 1,
+                TotalProfilesScanned: profilesScanned,
+                TaxFundsMatched: discovered.Count,
+                AmcsDiscovered: amcIds.Count,
+                IsCompleted: false,
+                Succeeded: true,
+                Message: $"กำลังดึงข้อมูล ก.ล.ต. หน้าที่ {page + 1}... สแกนแล้ว {profilesScanned:N0} รายการ (พบ Thai ESG & RMF {discovered.Count:N0} กอง จาก {amcIds.Count} บลจ.)"));
+
+            cursor = doc.RootElement.ValueKind == JsonValueKind.Object &&
+                     doc.RootElement.TryGetProperty("next_cursor", out var ncProp) &&
+                     ncProp.ValueKind == JsonValueKind.String
+                ? ncProp.GetString()
+                : null;
+
+            if (string.IsNullOrWhiteSpace(cursor))
+            {
+                break;
+            }
+        }
+
+        return (true, amcIds.Count, profilesScanned, null);
+    }
+
+    private static void AddCatalogItemsFromArray(
+        JsonElement items,
+        IReadOnlyDictionary<string, TaxFundCatalogItem> existingByProjId,
+        Dictionary<string, TaxFundCatalogItem> discovered,
+        string? fallbackAmcId = null,
+        string? fallbackAmcName = null)
+    {
+        foreach (var elem in items.EnumerateArray())
+        {
+            var projId = TryReadString(elem, "proj_id");
+            var abbr = TryReadString(elem, "proj_abbr_name");
+            var nameTh = TryReadString(elem, "proj_name_th");
+            var nameEn = TryReadString(elem, "proj_name_en");
+            var status = TryReadString(elem, "fund_status");
+
+            if (string.IsNullOrWhiteSpace(projId) || string.IsNullOrWhiteSpace(abbr))
+            {
+                continue;
+            }
+
+            if (!TaxFundClassifier.TryClassify(status, abbr, nameTh, nameEn, out var taxType, out var assetPolicy))
+            {
+                continue;
+            }
+
+            var amcId = TryReadString(elem, "unique_id");
+            if (string.IsNullOrWhiteSpace(amcId)) amcId = fallbackAmcId ?? string.Empty;
+
+            var amcName = TryReadString(elem, "comp_name_th");
+            if (string.IsNullOrWhiteSpace(amcName)) amcName = TryReadString(elem, "comp_name_en");
+            if (string.IsNullOrWhiteSpace(amcName)) amcName = !string.IsNullOrWhiteSpace(fallbackAmcName) ? fallbackAmcName : amcId;
+
+            var regisDate = TryReadDateOnly(elem, "regis_date");
+            existingByProjId.TryGetValue(projId, out var prev);
+
+            discovered[projId] = new TaxFundCatalogItem
+            {
+                ProjId = projId,
+                FundCode = abbr.ToUpperInvariant(),
+                FundNameTh = nameTh,
+                FundNameEn = nameEn,
+                AmcUniqueId = amcId,
+                AmcNameTh = amcName,
+                TaxType = taxType,
+                AssetPolicy = assetPolicy,
+                RegisDate = regisDate,
+                IsInActiveScreener = prev?.IsInActiveScreener ?? false,
+                IsDeepSynced = prev?.IsDeepSynced ?? false,
+                LastDeepSyncedAt = prev?.LastDeepSyncedAt
+            };
+        }
+    }
+
+    public async Task<FundMaster?> DeepSyncTaxFundAsync(
+        string fundCodeOrProjId,
+        DateOnly? asOfDate = null,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(fundCodeOrProjId)) return null;
+        var key = fundCodeOrProjId.Trim();
+
+        TaxFundCatalogItem? catalogItem = null;
+        if (_catalogRepository is not null)
+        {
+            catalogItem = await _catalogRepository.GetByProjIdAsync(key, ct).ConfigureAwait(false)
+                ?? await _catalogRepository.GetByFundCodeAsync(key, ct).ConfigureAwait(false);
+        }
+
+        var existingFund = await _fundRepository.GetByCodeAsync(catalogItem?.FundCode ?? key, ct).ConfigureAwait(false);
+
+        FundMaster targetFund;
+        if (existingFund is not null)
+        {
+            targetFund = existingFund with
+            {
+                SecProjId = string.IsNullOrWhiteSpace(existingFund.SecProjId) ? catalogItem?.ProjId : existingFund.SecProjId,
+                FundNameTh = string.IsNullOrWhiteSpace(existingFund.FundNameTh) && catalogItem is not null ? catalogItem.FundNameTh : existingFund.FundNameTh,
+                AmcName = string.IsNullOrWhiteSpace(existingFund.AmcName) && catalogItem is not null ? catalogItem.AmcNameTh : existingFund.AmcName,
+                TaxType = catalogItem?.TaxType ?? (existingFund.IsThaiEsg ? TaxFundType.ThaiESG : TaxFundType.RMF),
+                AssetPolicy = catalogItem?.AssetPolicy ?? existingFund.AssetPolicy
+            };
+        }
+        else if (catalogItem is not null)
+        {
+            targetFund = new FundMaster
+            {
+                FundCode = catalogItem.FundCode,
+                SecProjId = catalogItem.ProjId,
+                FundNameTh = string.IsNullOrWhiteSpace(catalogItem.FundNameTh) ? catalogItem.FundCode : catalogItem.FundNameTh,
+                AmcName = catalogItem.AmcNameTh,
+                Category = TaxFundClassifier.ToFundCategory(catalogItem.TaxType, catalogItem.AssetPolicy),
+                BenchmarkSymbol = TaxFundClassifier.ToDefaultBenchmark(catalogItem.AssetPolicy),
+                TaxType = catalogItem.TaxType,
+                AssetPolicy = catalogItem.AssetPolicy,
+                FxPolicy = catalogItem.TaxType == TaxFundType.ThaiESG ? FxPolicyType.None : FxPolicyType.Hedged,
+                HolidayCountries = TaxFundClassifier.ToHolidayCountries(catalogItem.AssetPolicy)
+            };
+        }
+        else
+        {
+            return null;
+        }
+
+        await _fundRepository.UpsertAsync(targetFund, ct).ConfigureAwait(false);
+
+        var syncedFund = await SyncFundMetadataAsync(targetFund, ct).ConfigureAwait(false) ?? targetFund;
+        await SyncIncrementalNavAsync(syncedFund, asOfDate, ct).ConfigureAwait(false);
+
+        if (_catalogRepository is not null && catalogItem is not null)
+        {
+            await _catalogRepository.UpsertAsync(catalogItem with
+            {
+                IsInActiveScreener = true,
+                IsDeepSynced = true,
+                LastDeepSyncedAt = DateTimeOffset.UtcNow
+            }, ct).ConfigureAwait(false);
+        }
+
+        return syncedFund;
     }
 
     public async Task<DataSyncItemResult> SyncIncrementalNavAsync(
@@ -356,7 +702,11 @@ public sealed class SecFundApiClient : ISecFundApiClient, IDisposable
         }
     }
 
-    private async Task<decimal?> FetchActualTerPctAsync(string baseUrl, string escapedProjId, string key, CancellationToken ct)
+    private async Task<(decimal? TerPct, decimal? FrontEndFeePct, decimal? SwitchingOutFeePct)> FetchFeeBreakdownAsync(
+        string baseUrl,
+        string escapedProjId,
+        string key,
+        CancellationToken ct)
     {
         var v2Url = $"{baseUrl}/v2/fund/factsheet/fees?proj_id={escapedProjId}&latest=true";
         using var v2Resp = await SendThrottledGetAsync(v2Url, key, ct).ConfigureAwait(false);
@@ -369,34 +719,52 @@ public sealed class SecFundApiClient : ISecFundApiClient, IDisposable
 
         using (resp)
         {
-            if (resp is null || !resp.IsSuccessStatusCode || resp.StatusCode == HttpStatusCode.NoContent) return null;
+            if (resp is null || !resp.IsSuccessStatusCode || resp.StatusCode == HttpStatusCode.NoContent)
+                return (null, null, null);
 
             var json = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             using var doc = JsonDocument.Parse(json);
-            if (!TryGetItemsArray(doc.RootElement, out var items)) return null;
+            if (!TryGetItemsArray(doc.RootElement, out var items)) return (null, null, null);
 
+            decimal? explicitTer = null;
             decimal totalMgmtAndExpense = 0m;
+            decimal? frontEndFee = null;
+            decimal? switchingOutFee = null;
+
             foreach (var item in items.EnumerateArray())
             {
                 var desc = item.TryGetProperty("fee_type_desc", out var d) ? (d.GetString() ?? string.Empty) : string.Empty;
                 var actualVal = TryReadDecimal(item, "actual_value") ?? TryReadDecimal(item, "rate");
-                if (!actualVal.HasValue || actualVal.Value <= 0m) continue;
+                if (!actualVal.HasValue || actualVal.Value < 0m) continue;
 
                 if (desc.Contains("รวมค่าใช้จ่าย", StringComparison.OrdinalIgnoreCase) ||
                     desc.Contains("Total Expense", StringComparison.OrdinalIgnoreCase))
                 {
-                    return actualVal.Value;
+                    if (actualVal.Value > 0m) explicitTer = actualVal.Value;
                 }
-
-                if (desc.Contains("การจัดการ", StringComparison.OrdinalIgnoreCase) ||
-                    desc.Contains("ผู้ดูแลผลประโยชน์", StringComparison.OrdinalIgnoreCase) ||
-                    desc.Contains("นายทะเบียน", StringComparison.OrdinalIgnoreCase))
+                else if (desc.Contains("การขาย", StringComparison.OrdinalIgnoreCase) ||
+                         desc.Contains("Front-end", StringComparison.OrdinalIgnoreCase))
                 {
-                    totalMgmtAndExpense += actualVal.Value;
+                    frontEndFee = actualVal.Value;
+                }
+                else if (desc.Contains("สับเปลี่ยน", StringComparison.OrdinalIgnoreCase) ||
+                         desc.Contains("Switching", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (desc.Contains("ออก", StringComparison.OrdinalIgnoreCase) || !switchingOutFee.HasValue)
+                    {
+                        switchingOutFee = actualVal.Value;
+                    }
+                }
+                else if (desc.Contains("การจัดการ", StringComparison.OrdinalIgnoreCase) ||
+                         desc.Contains("ผู้ดูแลผลประโยชน์", StringComparison.OrdinalIgnoreCase) ||
+                         desc.Contains("นายทะเบียน", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (actualVal.Value > 0m) totalMgmtAndExpense += actualVal.Value;
                 }
             }
 
-            return totalMgmtAndExpense > 0m ? Math.Round(totalMgmtAndExpense, 4) : null;
+            var resolvedTer = explicitTer ?? (totalMgmtAndExpense > 0m ? Math.Round(totalMgmtAndExpense, 4) : null);
+            return (resolvedTer, frontEndFee, switchingOutFee);
         }
     }
 
@@ -583,6 +951,45 @@ public sealed class SecFundApiClient : ISecFundApiClient, IDisposable
         }
 
         return root;
+    }
+
+    private static List<(string UniqueId, string NameTh)> ParseAmcList(string json)
+    {
+        var result = new List<(string, string)>();
+        if (string.IsNullOrWhiteSpace(json)) return result;
+
+        using var doc = JsonDocument.Parse(json);
+        if (!TryGetItemsArray(doc.RootElement, out var items)) return result;
+
+        foreach (var elem in items.EnumerateArray())
+        {
+            var id = TryReadString(elem, "unique_id");
+            if (string.IsNullOrWhiteSpace(id)) continue;
+
+            var nameTh = TryReadString(elem, "name_th");
+            if (string.IsNullOrWhiteSpace(nameTh))
+            {
+                nameTh = TryReadString(elem, "name_en");
+            }
+            result.Add((id, nameTh));
+        }
+
+        return result;
+    }
+
+    private static string TryReadString(JsonElement obj, string propName) =>
+        obj.TryGetProperty(propName, out var prop) && prop.ValueKind == JsonValueKind.String
+            ? (prop.GetString() ?? string.Empty).Trim()
+            : string.Empty;
+
+    private static DateOnly? TryReadDateOnly(JsonElement obj, string propName)
+    {
+        var raw = TryReadString(obj, propName);
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        var datePart = raw.Length >= 10 ? raw[..10] : raw;
+        return DateOnly.TryParseExact(datePart, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
+            ? d
+            : null;
     }
 
     private static decimal? TryReadDecimal(JsonElement obj, string propName)

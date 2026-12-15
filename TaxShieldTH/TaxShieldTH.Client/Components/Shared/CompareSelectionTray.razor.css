@@ -1,0 +1,36 @@
+.compare-tray-host {
+    position: sticky;
+    bottom: 1rem;
+    z-index: 20;
+    margin-top: 1rem;
+}
+
+.compare-tray-host ::deep .compare-tray-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.85rem 1.25rem;
+    border-radius: 14px;
+    border: 1px solid var(--mud-palette-primary);
+}
+
+.compare-tray-left {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+}
+
+.compare-tray-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.compare-tray-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}

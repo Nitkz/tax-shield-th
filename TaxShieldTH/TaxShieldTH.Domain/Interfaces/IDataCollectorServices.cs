@@ -28,6 +28,17 @@ public interface ISecFundApiClient
         FundMaster fund,
         DateOnly? asOfDate = null,
         CancellationToken ct = default);
+
+    Task<DataSyncItemResult> SyncAllThaiTaxFundsCatalogAsync(CancellationToken ct = default);
+
+    Task<DataSyncItemResult> SyncAllThaiTaxFundsCatalogAsync(
+        IProgress<CatalogSyncProgress>? progress,
+        CancellationToken ct = default);
+
+    Task<FundMaster?> DeepSyncTaxFundAsync(
+        string fundCodeOrProjId,
+        DateOnly? asOfDate = null,
+        CancellationToken ct = default);
 }
 
 public interface ICsvNavImportService

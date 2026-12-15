@@ -22,3 +22,12 @@ public sealed record CsvImportResult(
     int RecordsUpserted,
     int RowsSkipped,
     IReadOnlyList<string> Warnings);
+
+public sealed record CatalogSyncProgress(
+    int PageNumber,
+    int TotalProfilesScanned,
+    int TaxFundsMatched,
+    int AmcsDiscovered,
+    bool IsCompleted,
+    bool Succeeded,
+    string Message);

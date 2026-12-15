@@ -1,0 +1,236 @@
+@page "/compare"
+
+<PageTitle>Compare Tax Funds | TaxShieldTH</PageTitle>
+
+<div class="compare-host">
+    <PageSectionHeader Title="Tax-Fund Head-to-Head Comparator (2–4 กองทุน)"
+                       Subtitle="เปรียบเทียบกองทุนลดหย่อนภาษีแบบหมัดต่อหมัด: กราฟ Base-100 เทียบเส้นคุ้มทุนหลังหักภาษี, วันปลดล็อกจริง, ความเสี่ยง และค่าธรรมเนียมรวม 5 ปี"
+                       Icon="@Icons.Material.Filled.CompareArrows">
+        <Actions>
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.TravelExplore"
+                       Href="/explorer">
+                เลือกกองทุนเพิ่มจาก Explorer
+            </MudButton>
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Refresh"
+                       Disabled="@(_isLoading || SelectionState.Selected.Count < 2)"
+                       OnClick="@LoadComparisonAsync">
+                คำนวณเปรียบเทียบใหม่
+            </MudButton>
+        </Actions>
+    </PageSectionHeader>
+
+    <MudPaper Elevation="1" Class="compare-toolbar-card mb-4">
+        <div class="d-flex align-center justify-space-between flex-wrap gap-3">
+            <div class="d-flex align-center flex-wrap gap-2">
+                <MudText Typo="Typo.subtitle2">กองทุนที่กำลังเทียบ:</MudText>
+                @if (SelectionState.Selected.Count == 0)
+                {
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">ยังไม่ได้เลือกกองทุน</MudText>
+                }
+                else
+                {
+                    @foreach (var item in SelectionState.Selected)
+                    {
+                        <MudChip T="string"
+                                 Color="@(item.TaxType == "ThaiESG" ? Color.Success : Color.Primary)"
+                                 Variant="Variant.Filled"
+                                 OnClose="@(() => RemoveFundAsync(item.ProjIdOrCode))">
+                            @item.FundCode
+                        </MudChip>
+                    }
+                }
+            </div>
+
+            <div class="d-flex align-center gap-2">
+                <MudText Typo="Typo.subtitle2">ช่วงเวลา:</MudText>
+                <MudButtonGroup Color="Color.Primary" Variant="Variant.Outlined" Size="Size.Small">
+                    @foreach (var tf in TimeframeOptions)
+                    {
+                        <MudButton Variant="@(_timeframe == tf.Value ? Variant.Filled : Variant.Outlined)"
+                                   OnClick="@(() => ChangeTimeframeAsync(tf.Value))">
+                            @tf.Label
+                        </MudButton>
+                    }
+                </MudButtonGroup>
+            </div>
+        </div>
+    </MudPaper>
+
+    @if (SelectionState.Selected.Count < 2)
+    {
+        <MudPaper Elevation="1" Class="pa-6 text-center">
+            <MudIcon Icon="@Icons.Material.Filled.CompareArrows" Size="Size.Large" Color="Color.Primary" Class="mb-2" />
+            <MudText Typo="Typo.h6" Class="mb-1">เลือกกองทุนลดหย่อนภาษี 2 ถึง 4 กองทุนเพื่อเริ่มเปรียบเทียบ</MudText>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
+                ไปที่หน้า Tax-Fund Explorer เพื่อเลือกกองทุน Thai ESG หรือ RMF ที่ต้องการเทียบกัน
+            </MudText>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/explorer" StartIcon="@Icons.Material.Filled.TravelExplore">
+                ไปหน้า Tax-Fund Explorer
+            </MudButton>
+        </MudPaper>
+    }
+    else
+    {
+        <div>
+        <AsyncStateContainer IsLoading="@_isLoading"
+                             ErrorMessage="@_errorMessage"
+                             IsEmpty="@(_result is null || _result.FundRows.Count == 0)"
+                             EmptyMessage="ไม่สามารถคำนวณข้อมูลเปรียบเทียบได้"
+                             OnRetry="@LoadComparisonAsync">
+            <ChildContent>
+            @if (_result is not null)
+            {
+                @foreach (var w in _result.Warnings)
+                {
+                    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Dense="true" Class="mb-3">@w</MudAlert>
+                }
+
+                @if (_chartSeries.Count > 0)
+                {
+                    <MudPaper Elevation="1" Class="compare-chart-card mb-4">
+                        <div class="d-flex justify-space-between align-center flex-wrap gap-2 mb-2">
+                            <div>
+                                <MudText Typo="Typo.h6">Normalized Base-100 Overlay &amp; Tax Break-Even Floor</MudText>
+                                <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                                    ช่วง @_result.CommonStartDateIso ถึง @_result.CommonEndDateIso | เส้นคุ้มทุนหลังหักภาษีอยู่ที่ระดับ <strong>@_result.TaxBreakEvenFloorIndex.ToString("0.00")</strong>
+                                </MudText>
+                            </div>
+                        </div>
+                        <MudChart T="double"
+                                  ChartType="ChartType.Line"
+                                  ChartSeries="@_chartSeries"
+                                  ChartLabels="@_chartLabels"
+                                  Width="100%"
+                                  Height="300px" />
+                    </MudPaper>
+                }
+
+                <MudPaper Elevation="1" Class="compare-table-card mb-4">
+                    <MudSimpleTable Dense="true" Hover="true" Bordered="true">
+                        <thead>
+                            <tr>
+                                <th>ตัวชี้วัดเปรียบเทียบ (4 มิติ)</th>
+                                @foreach (var row in _result.FundRows)
+                                {
+                                    <th class="text-right">
+                                        <div><strong>@row.FundCode</strong></div>
+                                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">@row.AmcName</MudText>
+                                        <MudChip T="string" Size="Size.Small" Color="@(row.TaxType == "ThaiESG" ? Color.Success : Color.Primary)" Variant="Variant.Outlined">
+                                            @row.TaxType
+                                        </MudChip>
+                                    </th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="section-divider-row">
+                                <td colspan="@(_result.FundRows.Count + 1)"><strong>1. สิทธิ์ภาษี &amp; ระยะเวลาล็อกเงินจริง</strong></td>
+                            </tr>
+                            <HeadToHeadMetricRow Label="วันปลดล็อกขายคืนได้จริง"
+                                                 Hint="Thai ESG 5 ปีวันชนวัน | RMF ถือ >= 5 ปีและอายุ 55 ปี"
+                                                 WinnerFundCode="@GetWinner("LockupYears")"
+                                                 Cells='@(BuildCells(r => r.ProjectedUnlockDateIso))' />
+                            <HeadToHeadMetricRow Label="ระยะเวลาล็อกเงิน (ปี)"
+                                                 WinnerFundCode="@GetWinner("LockupYears")"
+                                                 Cells='@(BuildCells(r => $"{r.LockupYears:0.0} ปี"))' />
+
+                            <tr class="section-divider-row">
+                                <td colspan="@(_result.FundRows.Count + 1)"><strong>2. ผลตอบแทน &amp; Effective CAGR รวมภาษี</strong></td>
+                            </tr>
+                            <HeadToHeadMetricRow Label="ผลตอบแทน 3 เดือน (%)"
+                                                 WinnerFundCode="@GetWinner("Return3MPct")"
+                                                 Cells='@(BuildCells(r => $"{r.Return3MPct:+0.00;-0.00;0.00}%"))' />
+                            <HeadToHeadMetricRow Label="ผลตอบแทน 6 เดือน (%)"
+                                                 WinnerFundCode="@GetWinner("Return6MPct")"
+                                                 Cells='@(BuildCells(r => $"{r.Return6MPct:+0.00;-0.00;0.00}%"))' />
+                            <HeadToHeadMetricRow Label="ผลตอบแทน 1 ปี (%)"
+                                                 WinnerFundCode="@GetWinner("Return1YPct")"
+                                                 Cells='@(BuildCells(r => $"{r.Return1YPct:+0.00;-0.00;0.00}%"))' />
+                            <HeadToHeadMetricRow Label="ผลตอบแทนเฉลี่ยต่อปี 3Y (CAGR)"
+                                                 WinnerFundCode="@GetWinner("AnnualizedReturn3YPct")"
+                                                 Cells='@(BuildCells(r => $"{r.AnnualizedReturn3YPct:+0.00;-0.00;0.00}%"))' />
+                            <HeadToHeadMetricRow Label="Tax-Adjusted Effective CAGR 5Y"
+                                                 Hint="คำนวณบนเงินสดสุทธิหลังหักส่วนลดภาษี"
+                                                 WinnerFundCode="@GetWinner("TaxAdjustedEffectiveCagr5YPct")"
+                                                 Cells='@(BuildCells(r => $"{r.TaxAdjustedEffectiveCagr5YPct:+0.00;-0.00;0.00}%"))' />
+                            <HeadToHeadMetricRow Label="คะแนนรวม (Final Score)"
+                                                 WinnerFundCode="@GetWinner("FinalScore")"
+                                                 Cells='@(BuildCells(r => $"{r.FinalScore:0.0} ({r.HistoryPenaltyLabel})"))' />
+
+                            <tr class="section-divider-row">
+                                <td colspan="@(_result.FundRows.Count + 1)"><strong>3. ความเสี่ยงเทียบเกราะภาษี</strong></td>
+                            </tr>
+                            <HeadToHeadMetricRow Label="Max Drawdown (%)"
+                                                 WinnerFundCode="@GetWinner("MaxDrawdownPct")"
+                                                 Cells='@(BuildCells(r => $"-{r.MaxDrawdownPct:0.00}%"))' />
+                            <HeadToHeadMetricRow Label="Tax Cushion Safety Margin (%)"
+                                                 Hint="เกราะภาษี - Max Drawdown (ยิ่งสูงยิ่งปลอดภัย)"
+                                                 WinnerFundCode="@GetWinner("TaxCushionSafetyMarginPct")"
+                                                 Cells='@(BuildCells(r => $"{r.TaxCushionSafetyMarginPct:+0.00;-0.00;0.00}%"))' />
+                            <HeadToHeadMetricRow Label="Max Recovery Days (วันทำการ)"
+                                                 WinnerFundCode="@GetWinner("MaxRecoveryDays")"
+                                                 Cells='@(BuildCells(r => $"{r.MaxRecoveryDays:N0} วัน"))' />
+                            <HeadToHeadMetricRow Label="Annualized Volatility (%)"
+                                                 WinnerFundCode="@GetWinner("AnnualizedVolatilityPct")"
+                                                 Cells='@(BuildCells(r => $"{r.AnnualizedVolatilityPct:0.00}%"))' />
+                            <HeadToHeadMetricRow Label="Sharpe Ratio"
+                                                 WinnerFundCode="@GetWinner("SharpeRatio")"
+                                                 Cells='@(BuildCells(r => $"{r.SharpeRatio:0.00}"))' />
+                            <HeadToHeadMetricRow Label="Sortino Ratio"
+                                                 WinnerFundCode="@GetWinner("SortinoRatio")"
+                                                 Cells='@(BuildCells(r => $"{r.SortinoRatio:0.00}"))' />
+                            <HeadToHeadMetricRow Label="Calmar Ratio"
+                                                 WinnerFundCode="@GetWinner("CalmarRatio")"
+                                                 Cells='@(BuildCells(r => $"{r.CalmarRatio:0.00}"))' />
+
+                            <tr class="section-divider-row">
+                                <td colspan="@(_result.FundRows.Count + 1)"><strong>4. ภาระค่าธรรมเนียมรวม 5 ปี (ต่อเงินซื้อ 100,000 บาท)</strong></td>
+                            </tr>
+                            <HeadToHeadMetricRow Label="Front-End Fee (%)"
+                                                 Cells='@(BuildCells(r => $"{r.FrontEndFeePct:0.00}%"))' />
+                            <HeadToHeadMetricRow Label="Annual TER + Master TER (%)"
+                                                 Cells='@(BuildCells(r => $"{r.AnnualTotalTerPct:0.00}%"))' />
+                            <HeadToHeadMetricRow Label="Switching Out Fee (%)"
+                                                 Cells='@(BuildCells(r => $"{r.SwitchingOutFeePct:0.00}%"))' />
+                            <HeadToHeadMetricRow Label="ค่าธรรมเนียมรวม 5 ปี (บาท)"
+                                                 Hint="ต่อเงินลงทุนลดหย่อน 100,000 บาท"
+                                                 WinnerFundCode="@GetWinner("FiveYearTotalFeeDragThb")"
+                                                 Cells='@(BuildCells(r => $"{r.FiveYearTotalFeeDragThb:N0} บ. ({r.FiveYearTotalFeeDragPct:0.00}%)"))' />
+
+                            <tr>
+                                <td><strong>ส่งเข้าแผนซื้อเดือนธันวาคม</strong></td>
+                                @foreach (var row in _result.FundRows)
+                                {
+                                    <td class="text-right">
+                                        <MudButton Size="Size.Small"
+                                                   Variant="Variant.Filled"
+                                                   Color="Color.Primary"
+                                                   StartIcon="@Icons.Material.Filled.EventAvailable"
+                                                   Disabled="@(_sendingFundCode == row.FundCode)"
+                                                   OnClick="@(() => SendWinnerToExecutionAsync(row.FundCode))">
+                                            @(_sendingFundCode == row.FundCode ? "กำลังส่ง..." : "เลือกซื้อกองนี้")
+                                        </MudButton>
+                                    </td>
+                                }
+                            </tr>
+                        </tbody>
+                    </MudSimpleTable>
+                </MudPaper>
+
+                @if (_result.Correlations.Count > 0)
+                {
+                    <div>
+                        <CorrelationHeatmapGrid FundCodes="@FundCodesList"
+                                                Correlations="@_result.Correlations"></CorrelationHeatmapGrid>
+                    </div>
+                }
+            }
+            </ChildContent>
+        </AsyncStateContainer>
+        </div>
+    }
+</div>

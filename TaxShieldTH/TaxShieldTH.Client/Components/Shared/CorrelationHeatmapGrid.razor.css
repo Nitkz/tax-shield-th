@@ -1,0 +1,31 @@
+.corr-grid-host ::deep .corr-card {
+    padding: 1.25rem;
+    border-radius: 14px;
+}
+
+.corr-cell {
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+}
+
+.corr-self {
+    background-color: rgba(148, 163, 184, 0.14);
+    font-weight: 700;
+}
+
+.corr-high {
+    background-color: rgba(239, 68, 68, 0.14);
+    color: var(--mud-palette-error-darken);
+    font-weight: 700;
+}
+
+.corr-low {
+    background-color: rgba(16, 185, 129, 0.14);
+    color: var(--mud-palette-success-darken);
+    font-weight: 700;
+}
+
+.corr-mid {
+    background-color: rgba(245, 158, 11, 0.10);
+}

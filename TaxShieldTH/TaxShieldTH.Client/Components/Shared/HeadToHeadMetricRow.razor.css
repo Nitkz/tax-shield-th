@@ -1,0 +1,23 @@
+.metric-label {
+    font-weight: 500;
+    min-width: 210px;
+}
+
+.metric-value {
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+}
+
+.metric-winner {
+    background-color: rgba(16, 185, 129, 0.12);
+    color: var(--mud-palette-success-darken);
+    font-weight: 700;
+}
+
+.metric-cell-inner {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.35rem;
+}
